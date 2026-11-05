@@ -255,9 +255,9 @@
       </li>`).join('');
     return `
       <main class="display">
+        <i class="corner-star tl"></i><i class="corner-star tr"></i><i class="corner-star bl"></i><i class="corner-star br"></i>
+        <a class="to-admin" href="#/admin" aria-label="Open the host view"></a>
         <div class="stage">
-          <img class="corner-stars top" src="assets/corner-stars.svg" width="941" height="43" alt="">
-          <a class="to-admin" href="#/admin" aria-label="Open the host view"></a>
           <div class="content${long ? ' is-long' : ''}">
             <section class="now-card${swap ? ' is-swap' : ''}" aria-label="Now singing">
               <img class="rays left" src="assets/rays-left.png" alt="">
@@ -268,7 +268,6 @@
             ${queue.length ? `<h2 class="coming-up">COMING UP NEXT</h2><ol class="lineup">${rows}</ol>` : ''}
           </div>
           <img class="bottom-fade" src="assets/bottom-fade.png" width="849" height="161" alt="">
-          <img class="corner-stars bottom" src="assets/corner-stars.svg" width="941" height="43" alt="">
         </div>
       </main>`;
   }
@@ -278,9 +277,10 @@
     const stage = $app.querySelector('.stage');
     if (!stage) return;
     const s = Math.min(innerWidth / 976, innerHeight / 1366);
-    stage.style.setProperty('--s', s);
-    stage.style.setProperty('--sx', (innerWidth - 976 * s) / 2 + 'px');
-    stage.style.setProperty('--sy', (innerHeight - 1366 * s) / 2 + 'px');
+    const screen = stage.parentElement;                 // the stars read --s too, but pin to the real screen corners
+    screen.style.setProperty('--s', s);
+    screen.style.setProperty('--sx', (innerWidth - 976 * s) / 2 + 'px');
+    screen.style.setProperty('--sy', (innerHeight - 1366 * s) / 2 + 'px');
     const name = stage.querySelector('.now-name');
     if (name) {            // long names shrink to stay between the rays
       let size = 42;

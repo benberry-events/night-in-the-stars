@@ -12,7 +12,9 @@ Karaoke line-up app for Ben Barry's event "A Night in the Stars". Runs on one iP
   - `sheetUrl` empty → this device only, `localStorage` key `night-in-the-stars.v1`.
   - Never clear either key without exporting first; on event night they hold live sign-ups.
 - **Reducer:** `applyOp` exists in both `app.js` and `backend/Code.gs` and must stay identical. `node scripts/mock-backend.js` refuses to start if they differ, and is the way to test sync locally (`?backend=http://localhost:5181`).
-- **Not done yet:** the sheet and Apps Script deployment (Steph's Google account, steps in `backend/SETUP.md`), hosting the app where every iPad can reach it, and an optional host PIN (undecided).
+- **Live site:** https://sxzdsn.github.io/night-in-the-stars/ — GitHub Pages, served from `main` at the repo root. The repo is private but the site is public, and every push to `main` redeploys it.
+- **Sheet:** set up 2026-11-04 in Steph's Google account (sheet "Benny - Tool Test", Apps Script project "Night in the Stars Karaoke", web app access: Anyone). Its URL is in `config.js`. Changing `backend/Code.gs` means pasting it into that project again and deploying a new version (steps in `backend/SETUP.md`).
+- **Not done yet:** an optional host PIN (undecided).
 - **Songs:** edit `data/songs.csv` (artist,title), then `python3 scripts/build-songs.py` regenerates `data/songs.js`.
 - **Display** is drawn at the Figma frame size (976 × 1366) and scaled to fit; admin is fluid up to 976 wide.
 - Button labels are cap-height trimmed (`.trim`) and centred, per Steph's rule.

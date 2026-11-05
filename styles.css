@@ -57,10 +57,17 @@ input { font: inherit; color: inherit; }
   width: 976px; height: 1366px;
   transform-origin: 0 0; transform: scale(var(--s, 1));
 }
-.corner-stars { position: absolute; left: 18px; width: 941px; height: 43px; pointer-events: none; }
-.corner-stars.top { top: 17.5px; }
-.corner-stars.bottom { top: 1306px; }
-.to-admin { position: absolute; left: 0; top: 0; width: 80px; height: 80px; z-index: 5; }
+/* Four stars pinned to the corners of the screen itself, sized with the artboard scale. */
+.corner-star {
+  position: absolute; z-index: 2; pointer-events: none;
+  width: calc(42.5px * var(--s, 1)); height: calc(43px * var(--s, 1));
+  background: url(assets/corner-stars.svg) 0 0 / calc(941px * var(--s, 1)) calc(43px * var(--s, 1)) no-repeat;
+}
+.corner-star.tl, .corner-star.bl { left: calc(18px * var(--s, 1) + env(safe-area-inset-left)); }
+.corner-star.tr, .corner-star.br { right: calc(17px * var(--s, 1) + env(safe-area-inset-right)); background-position: 100% 0; }
+.corner-star.tl, .corner-star.tr { top: calc(17.5px * var(--s, 1) + env(safe-area-inset-top)); }
+.corner-star.bl, .corner-star.br { bottom: calc(17px * var(--s, 1) + env(safe-area-inset-bottom)); }
+.to-admin { position: absolute; left: 0; top: 0; width: calc(80px * var(--s, 1)); height: calc(80px * var(--s, 1)); z-index: 5; }
 
 .content {
   position: absolute; left: 111px; top: 198px; bottom: 198px; width: 754px;
