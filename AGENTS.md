@@ -14,6 +14,7 @@ Karaoke line-up app for Ben Barry's event "A Night in the Stars". Runs on one iP
 - **Reducer:** `applyOp` exists in both `app.js` and `backend/Code.gs` and must stay identical. `node scripts/mock-backend.js` refuses to start if they differ, and is the way to test sync locally (`?backend=http://localhost:5181`).
 - **Live site:** https://sxzdsn.github.io/night-in-the-stars/ — GitHub Pages, served from `main` at the repo root. The repo is private but the site is public, and every push to `main` redeploys it.
 - **Sheet:** set up 2026-11-04 in Steph's Google account (sheet "Benny - Tool Test", Apps Script project "Night in the Stars Karaoke", web app access: Anyone). Its URL is in `config.js`. Changing `backend/Code.gs` means pasting it into that project again and deploying a new version (steps in `backend/SETUP.md`).
+- **House rule:** one go per song. A song is disabled in Available Songs once it is in the line-up, on stage, or sung (`takenSongs` in `app.js`). Removing someone who has not sung frees it. Enforced in the app only, not in the sheet script, so two iPads adding the same song within one poll can still both land.
 - **Not done yet:** an optional host PIN (undecided).
 - **Songs:** edit `data/songs.csv` (artist,title), then `python3 scripts/build-songs.py` regenerates `data/songs.js`.
 - **Display** is drawn at the Figma frame size (976 × 1366) and scaled to fit; admin is fluid up to 976 wide.

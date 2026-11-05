@@ -407,16 +407,34 @@
     return { groups, by, other, count: list.length };
   }
 
+  // House rule: one go per song. A song is off the list once it has been sung, is being sung, or is already
+  // in the line-up. Removing a performer who has not sung yet frees their song again.
+  const songKey = (e) => fold(e.artist) + '|' + fold(e.title);
+  function takenSongs() {
+    const taken = new Map();
+    state.queue.forEach((e) => taken.set(songKey(e), 'In line-up'));
+    state.done.forEach((e) => taken.set(songKey(e), 'Sung'));
+    if (state.now) taken.set(songKey(state.now), 'On stage');
+    return taken;
+  }
+
   function songListView() {
     const { groups, by, other, count } = groupedSongs();
+    const taken = takenSongs();
     if (!count) return `<p class="empty">No songs match “${esc(ui.query.trim())}”.</p>`;
     let html = '';
     for (const [L, songs] of groups) {
       html += `<h3 class="letter" id="letter-${L === '#' ? 'num' : L}">${L}</h3><div class="group">`;
-      html += songs.map((s) => `
+      html += songs.map((s) => {
+        const why = taken.get(songKey(s));
+        return why ? `
+        <button class="song-row is-taken" disabled aria-label="${esc(s.title)} by ${esc(s.artist)}, ${why.toLowerCase()}">
+          <span class="t">${esc(s[by])}</span><span class="s">${esc(s[other])}</span>
+        </button>` : `
         <button class="song-row${ui.modal && ui.modal.songId === s.id ? ' is-picked' : ''}" data-act="pick" data-song="${s.id}">
           <span class="t">${esc(s[by])}</span><span class="s">${esc(s[other])}</span>${ICON.arrow}
-        </button>`).join('');
+        </button>`;
+      }).join('');
       html += '</div>';
     }
     return html;
@@ -568,6 +586,11 @@
     if (!name) { if (field) field.focus(); return; }
     ui.modal = null;
     if (m.mode === 'rename') { dispatch({ type: 'rename', id: m.entryId, name }); return; }
+    if (takenSongs().has(songKey(m))) {          // another iPad took it while this sheet was open
+      toast(`“${m.title}” was just taken. Pick another song.`);
+      render();
+      return;
+    }
     const entry = { id: uid(), name, artist: m.artist, title: m.title, addedAt: new Date().toISOString() };
     ui.query = ''; ui.fresh = entry.id;
     dispatch({ type: 'add', entry }, true);
@@ -601,7 +624,7 @@
     'clear-search'() { ui.query = ''; render(); const f = document.getElementById('search'); if (f) f.focus(); },
     pick(_, el) {
       const s = SONGS.find((x) => x.id === el.dataset.song);
-      if (!s) return;
+      if (!s || takenSongs().has(songKey(s))) return;
       ui.modal = { mode: 'add', songId: s.id, artist: s.artist, title: s.title, name: '', focus: true };
       render();
     },
