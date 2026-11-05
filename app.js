@@ -107,6 +107,13 @@
       case 'back':
         if (state.now && state.now.id === op.id) { q.unshift(state.now); state.now = null; }
         break;
+      case 'unfinish': {        // undo of a finish: back on stage; whoever came up after them returns to the front
+        const at = state.done.findIndex((e) => e.id === op.id);
+        if (at < 0) break;
+        if (state.now) q.unshift(state.now);
+        state.now = state.done.splice(at, 1)[0];
+        break;
+      }
       case 'reset':             // clear the night: nobody on stage or waiting, every song available again
         if (state.now) state.removed.push(state.now);
         state.removed.push(...q, ...state.done);
@@ -389,6 +396,7 @@
       <h2 class="h h-first">Currently Performing <span class="live-dot${now ? '' : ' is-off'}"></span></h2>
       <div class="now-row">${nowRow}</div>
       <div class="h h-next"><h2>Up next</h2> <span class="badge" aria-label="${n} waiting">${n}</span>
+        <button class="btn-ghost undo" data-act="undo" ${undoStack.length ? '' : 'disabled'} title="${undoStack.length ? 'Undo: ' + esc(undoStack[undoStack.length - 1].label) : 'Nothing to undo'}"><span class="trim">Undo</span></button>
         <a class="btn-ghost add" href="#/admin/songs"><span class="trim">+ Add performer</span></a>
       </div>
       ${n ? `<ol class="queue">${rows}</ol>`
@@ -523,7 +531,7 @@
   }
   function toast(text, undo) {
     clearTimeout(toastTimer);
-    ui.toast = { text, undo: undo || null };
+    ui.toast = { text, undo: !!undo };
     toastTimer = setTimeout(() => { ui.toast = null; render(); }, 5000);
   }
 
@@ -592,12 +600,20 @@
   /* ── actions ─────────────────────────────────────────────── */
 
   const indexOf = (id) => state.queue.findIndex((q) => q.id === id);
+
+  // Undo: each change made on this iPad remembers the change that reverses it. The Undo button plays back the latest.
+  const undoStack = [];
+  function remember(label, op) { undoStack.push({ label, op }); if (undoStack.length > 30) undoStack.shift(); }
+
   function move(id, to) {
     const from = indexOf(id);
     ui.menu = null;
     to = clamp(to, 0, state.queue.length - 1);
     if (from < 0 || to === from) { render(); return; }
+    const entry = state.queue[from];
+    const wasBefore = state.queue[from + 1];
     const rest = state.queue.filter((q) => q.id !== id);
+    remember(`Moved ${entry.name} back`, { type: 'move', id, beforeId: wasBefore ? wasBefore.id : null });
     dispatch({ type: 'move', id, beforeId: rest[to] ? rest[to].id : null });
   }
   function remove(id) {
@@ -606,7 +622,8 @@
     const entry = state.queue[i];
     const next = state.queue[i + 1];
     ui.menu = null; ui.selected = null;
-    toast(`Removed ${entry.name}`, { type: 'restore', entry: { ...entry }, status: 'queue', beforeId: next ? next.id : null });
+    remember(`Put ${entry.name} back`, { type: 'restore', entry: { ...entry }, status: 'queue', beforeId: next ? next.id : null });
+    toast(`Removed ${entry.name}`, true);
     dispatch({ type: 'remove', id });
   }
   function openRename(entry) {
@@ -620,7 +637,12 @@
     const name = (field ? field.value : m.name || '').trim().replace(/\s+/g, ' ');
     if (!name) { if (field) field.focus(); return; }
     ui.modal = null;
-    if (m.mode === 'rename') { dispatch({ type: 'rename', id: m.entryId, name }); return; }
+    if (m.mode === 'rename') {
+      const was = state.now && state.now.id === m.entryId ? state.now : state.queue[indexOf(m.entryId)];
+      if (was && was.name !== name) remember(`Renamed back to ${was.name}`, { type: 'rename', id: m.entryId, name: was.name });
+      dispatch({ type: 'rename', id: m.entryId, name });
+      return;
+    }
     const why = takenSongs().get(songKey(m));
     if (why && !m.again) {                       // another iPad took it while this sheet was open: warn, keep the name
       ui.modal = { mode: 'notice', why, songId: m.songId, artist: m.artist, title: m.title, name, focus: true };
@@ -629,6 +651,7 @@
     }
     const entry = { id: uid(), name, artist: m.artist, title: m.title, addedAt: new Date().toISOString() };
     ui.query = ''; ui.fresh = entry.id;
+    remember(`Took ${entry.name} off the line-up`, { type: 'remove', id: entry.id });
     dispatch({ type: 'add', entry }, true);
     if (route() === 'admin') render(); else location.hash = '#/admin';   // show them their spot
   }
@@ -637,17 +660,29 @@
     finish() {
       if (!state.now) return;
       ui.menu = null; ui.selected = null;
+      remember(`Put ${state.now.name} back on stage`, { type: 'unfinish', id: state.now.id });
       dispatch({ type: 'finish', id: state.now.id });
     },
-    start() { if (!state.now && state.queue.length) dispatch({ type: 'start', id: state.queue[0].id }); },
+    start() {
+      if (state.now || !state.queue.length) return;
+      const first = state.queue[0];
+      remember(`Put ${first.name} back in the line-up`, { type: 'back', id: first.id });
+      dispatch({ type: 'start', id: first.id });
+    },
     'now-menu'() { ui.menu = ui.menu === 'now' ? null : 'now'; render(); },
-    'now-back'() { ui.menu = null; if (state.now) dispatch({ type: 'back', id: state.now.id }); else render(); },
+    'now-back'() {
+      ui.menu = null;
+      if (!state.now) { render(); return; }
+      remember(`Put ${state.now.name} back on stage`, { type: 'start', id: state.now.id });
+      dispatch({ type: 'back', id: state.now.id });
+    },
     'now-rename'() { if (state.now) openRename(state.now); },
     'now-remove'() {
       if (!state.now) return;
       const entry = state.now;
       ui.menu = null;
-      toast(`Removed ${entry.name}`, { type: 'restore', entry: { ...entry }, status: 'now' });
+      remember(`Put ${entry.name} back on stage`, { type: 'restore', entry: { ...entry }, status: 'now' });
+      toast(`Removed ${entry.name}`, true);
       dispatch({ type: 'remove', id: entry.id });
     },
     up(id) { move(id, indexOf(id) - 1); },
@@ -674,6 +709,7 @@
     'cancel-modal'() { ui.modal = null; render(); },
     reset() {
       ui.modal = null; ui.menu = null; ui.selected = null;
+      undoStack.length = 0;                      // a reset is not undoable from here; the sheet keeps the record
       toast('Lists reset');
       dispatch({ type: 'reset' });
     },
@@ -685,10 +721,11 @@
     },
     'close-modal'(_, el, ev) { if (ev.target === el || ev.target.classList.contains('modal-stack')) { ui.modal = null; render(); } },   // a tap outside the sheet
     undo() {
-      if (!ui.toast || !ui.toast.undo) return;
-      const op = ui.toast.undo;
-      ui.toast = null; clearTimeout(toastTimer);
-      dispatch(op);
+      const last = undoStack.pop();
+      if (!last) return;
+      ui.menu = null; ui.selected = null;
+      toast(last.label);
+      dispatch(last.op);
     },
   };
 

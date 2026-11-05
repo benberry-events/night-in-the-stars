@@ -45,8 +45,9 @@ input { font: inherit; color: inherit; }
 
 /* Cap height to baseline, so labels centre optically inside their boxes. */
 .trim { text-box-trim: trim-both; text-box-edge: cap alphabetic; }
-/* Sentence-case labels are mostly lowercase, so a cap-centred label reads low. Lift it a hair. */
-.btn-ghost .trim, .btn-primary .trim, .seg .trim, .pill .trim { position: relative; top: -0.06em; }
+/* The Inter ghost-button labels read a touch low when centred on cap height, so they are lifted a hair.
+   The system-font labels on the gold buttons, tabs and pills sit right without it; lifted, they read high. */
+.btn-ghost .trim { position: relative; top: -0.06em; }
 
 /* ───────────────────────── Display (celestial) ───────────────────────── */
 
@@ -221,7 +222,10 @@ input { font: inherit; color: inherit; }
 }
 @media (hover: hover) { .btn-ghost:hover { background: var(--w08); border-color: rgba(255, 255, 255, 0.2); } }
 .btn-ghost:active { background: var(--w12); transform: scale(0.98); }
-.btn-ghost.add { margin: -9px 0 -9px auto; }
+.h-next .btn-ghost { margin: -9px 0; }
+.btn-ghost.undo { margin-left: auto; }
+.btn-ghost.add { margin-left: 8px; }
+.btn-ghost:disabled { color: rgba(255, 255, 255, 0.28); border-color: var(--w06); background: none; cursor: default; transform: none; }
 
 .h-next { margin-top: 42px; }
 .queue { margin-top: 26px; border-top: 1px solid var(--w08); }

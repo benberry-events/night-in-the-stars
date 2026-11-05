@@ -188,6 +188,13 @@ function applyOp(state, op) {
     case 'back':
       if (state.now && state.now.id === op.id) { q.unshift(state.now); state.now = null; }
       break;
+    case 'unfinish': {        // undo of a finish: back on stage; whoever came up after them returns to the front
+      const at = state.done.findIndex((e) => e.id === op.id);
+      if (at < 0) break;
+      if (state.now) q.unshift(state.now);
+      state.now = state.done.splice(at, 1)[0];
+      break;
+    }
     case 'reset':             // clear the night: nobody on stage or waiting, every song available again
       if (state.now) state.removed.push(state.now);
       state.removed.push(...q, ...state.done);
