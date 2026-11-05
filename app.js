@@ -407,8 +407,14 @@
     return { groups, by, other, count: list.length };
   }
 
-  // House rule: one go per song. A song is off the list once it has been sung, is being sung, or is already
-  // in the line-up. Removing a performer who has not sung yet frees their song again.
+  // House rule: one go per song. A song counts as taken once it has been sung, is being sung, or is already in
+  // the line-up. Taken songs look disabled; tapping one warns first, then allows it as "Perform again".
+  // Removing a performer who has not sung yet frees their song again.
+  const TAKEN_NOTICE = {
+    'Sung': 'This song has already been performed',
+    'On stage': 'This song is being performed right now',
+    'In line-up': 'This song is already in the line-up',
+  };
   const songKey = (e) => fold(e.artist) + '|' + fold(e.title);
   function takenSongs() {
     const taken = new Map();
@@ -428,7 +434,7 @@
       html += songs.map((s) => {
         const why = taken.get(songKey(s));
         return why ? `
-        <button class="song-row is-taken" disabled aria-label="${esc(s.title)} by ${esc(s.artist)}, ${why.toLowerCase()}">
+        <button class="song-row is-taken" data-act="pick" data-song="${s.id}" aria-label="${esc(s.title)} by ${esc(s.artist)}, ${why.toLowerCase()}">
           <span class="t">${esc(s[by])}</span><span class="s">${esc(s[other])}</span>
         </button>` : `
         <button class="song-row${ui.modal && ui.modal.songId === s.id ? ' is-picked' : ''}" data-act="pick" data-song="${s.id}">
@@ -468,11 +474,20 @@
   function modalView() {
     const m = ui.modal;
     if (!m) return '';
-    const renaming = m.mode === 'rename';
+    if (m.mode === 'notice') {
+      return `
+      <div class="scrim" data-act="close-modal">
+        <div class="sheet sheet-notice" role="alertdialog" aria-modal="true" aria-labelledby="sheet-title" data-sheet>
+          <h2 id="sheet-title">${esc(TAKEN_NOTICE[m.why] || TAKEN_NOTICE.Sung)}</h2>
+          <button class="btn-primary" id="understand" type="button" data-act="understand"><span class="trim">I understand</span></button>
+        </div>
+      </div>`;
+    }
+    const title = m.mode === 'rename' ? 'Rename singer' : m.again ? 'Perform again' : 'Add to “Up Next” List';
     return `
       <div class="scrim" data-act="close-modal">
         <form class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" data-sheet>
-          <h2 id="sheet-title">${renaming ? 'Rename singer' : 'Add to “Up Next” List'}</h2>
+          <h2 id="sheet-title">${title}</h2>
           <span class="label label-song">Song</span>
           <div class="song-card"><span class="t">${esc(m.title)}</span><span class="s">by ${esc(m.artist)}</span></div>
           <label class="label label-name" for="performer">Performer</label>
@@ -530,7 +545,10 @@
     shown.rows = new Set(state.queue.map((q) => q.id));
     shown.now = state.now ? state.now.id : null;
 
-    if (ui.modal) {
+    if (ui.modal && ui.modal.mode === 'notice') {
+      const b = document.getElementById('understand');
+      if (b && ui.modal.focus) { b.focus({ preventScroll: true }); ui.modal.focus = false; }
+    } else if (ui.modal) {
       const f = document.getElementById('performer');
       if (f && (ui.modal.focus || hadFocus === 'performer')) {
         f.focus(); const end = f.value.length; f.setSelectionRange(ui.modal.select ? 0 : end, end);
@@ -586,8 +604,9 @@
     if (!name) { if (field) field.focus(); return; }
     ui.modal = null;
     if (m.mode === 'rename') { dispatch({ type: 'rename', id: m.entryId, name }); return; }
-    if (takenSongs().has(songKey(m))) {          // another iPad took it while this sheet was open
-      toast(`“${m.title}” was just taken. Pick another song.`);
+    const why = takenSongs().get(songKey(m));
+    if (why && !m.again) {                       // another iPad took it while this sheet was open: warn, keep the name
+      ui.modal = { mode: 'notice', why, songId: m.songId, artist: m.artist, title: m.title, name, focus: true };
       render();
       return;
     }
@@ -624,13 +643,21 @@
     'clear-search'() { ui.query = ''; render(); const f = document.getElementById('search'); if (f) f.focus(); },
     pick(_, el) {
       const s = SONGS.find((x) => x.id === el.dataset.song);
-      if (!s || takenSongs().has(songKey(s))) return;
+      if (!s) return;
+      const why = takenSongs().get(songKey(s));
+      if (why) { ui.modal = { mode: 'notice', why, songId: s.id, artist: s.artist, title: s.title, name: '', focus: true }; render(); return; }
       ui.modal = { mode: 'add', songId: s.id, artist: s.artist, title: s.title, name: '', focus: true };
       render();
     },
     jump(_, el) {
       const t = document.getElementById('letter-' + (el.dataset.letter === '#' ? 'num' : el.dataset.letter));
       if (t) t.scrollIntoView({ block: 'start' });
+    },
+    understand() {
+      const m = ui.modal;
+      if (!m || m.mode !== 'notice') return;
+      ui.modal = { mode: 'add', again: true, songId: m.songId, artist: m.artist, title: m.title, name: m.name || '', focus: true };
+      render();
     },
     'close-modal'(_, el, ev) { if (ev.target === el) { ui.modal = null; render(); } },   // only a tap on the scrim itself
     undo() {
