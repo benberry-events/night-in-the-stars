@@ -145,12 +145,11 @@ input { font: inherit; color: inherit; }
 }
 .topbar-in {
   max-width: 976px; height: 72px; margin: 0 auto; padding: 0 19px 0 48px;
-  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
 }
 .topbar .here { font: 500 18px/22px var(--inter); color: var(--w92); margin-right: 6px; }
-.btn-ghost.top { margin-left: 0; justify-content: center; }
-.btn-ghost.w136 { min-width: 136px; }
-.btn-ghost.w189 { min-width: 189px; }
+/* Top-bar buttons are utilities, so they sit a size down from the buttons in the page. */
+.btn-ghost.top { margin-left: 0; justify-content: center; height: 32px; padding: 0 11px; border-radius: 7px; font-size: 14px; color: rgba(255, 255, 255, 0.78); }
 .sync { display: inline-flex; align-items: center; gap: 7px; font: 400 13px/22px var(--inter); color: var(--w35); }
 .sync i { width: 6px; height: 6px; border-radius: 50%; background: var(--w35); }
 .sync[data-status="synced"] i { background: #3fd158; }
@@ -395,7 +394,6 @@ input { font: inherit; color: inherit; }
   .wrap, .topbar-in { padding-left: 20px; padding-right: 20px; }
   .topbar-in { overflow-x: auto; scrollbar-width: none; }
   .topbar .sync-text { display: none; }
-  .btn-ghost.w136, .btn-ghost.w189 { min-width: 0; }
   .tune { display: none; }
   .pill { width: 96px; }
   .index { margin-right: -6px; }
