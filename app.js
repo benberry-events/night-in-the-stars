@@ -9,7 +9,6 @@
   'use strict';
 
   const STORE_KEY = 'night-in-the-stars.v1';
-  const MINUTES_PER_SONG = 4;   // display estimate: row n (1-based) waits about 4n + 1 minutes
   const FITS_ON_SCREEN = 5;     // rows the display holds before the line-up starts scrolling
 
   const $app = document.getElementById('app');
@@ -245,11 +244,10 @@
     const long = queue.length > FITS_ON_SCREEN;
     const seen = shown.rows || new Set(queue.map((q) => q.id));      // first paint: nothing animates in
     const swap = shown.now !== undefined && shown.now !== (now ? now.id : null);
-    const rows = queue.map((q, i) => `
+    const rows = queue.map((q) => `
       <li class="lineup-row${seen.has(q.id) ? '' : ' is-entering'}" data-flip data-id="${q.id}">
         <div class="who">
           <span class="name trim">${esc(q.name)}</span>
-          ${i > 0 ? `<span class="est trim">est ${(i + 1) * MINUTES_PER_SONG + 1} mins</span>` : ''}
         </div>
         <span class="song trim">${esc(q.artist)} - ${esc(q.title)}</span>
       </li>`).join('');
