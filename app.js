@@ -41,6 +41,7 @@
   const devBackend = new URLSearchParams(location.search).get('backend') || '';     // local testing only
   const API = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(devBackend) ? devBackend : String(CONFIG.sheetUrl || '').trim();
   const REMOTE = !!API;
+  const SHEET_VIEW = /^https:\/\/docs\.google\.com\//.test(String(CONFIG.sheetViewUrl || '')) ? String(CONFIG.sheetViewUrl) : '';
   const OUTBOX_KEY = 'night-in-the-stars.outbox.v1';
 
   const blank = () => ({ now: null, queue: [], done: [], removed: [] });
@@ -105,6 +106,11 @@
         break;
       case 'back':
         if (state.now && state.now.id === op.id) { q.unshift(state.now); state.now = null; }
+        break;
+      case 'reset':             // clear the night: nobody on stage or waiting, every song available again
+        if (state.now) state.removed.push(state.now);
+        state.removed.push(...q, ...state.done);
+        state.now = null; q.length = 0; state.done.length = 0;
         break;
     }
     return state;
@@ -305,12 +311,14 @@
     return `
       <div class="admin">
         <header class="topbar">
-          <nav class="crumbs" aria-label="Breadcrumb">
-            <a href="#/display" title="Open the guest display">A Night in the Stars</a>
-            <span class="sep">›</span>
-            <span class="here">Live Karaoke Admin</span>
+          <div class="topbar-in">
+            <h1 class="here">Live Karaoke Admin</h1>
             <span class="sync" data-status="${net.status}" role="status"><i></i><span class="sync-text">${syncLabel()}</span></span>
-          </nav>
+            <span class="spacer"></span>
+            <a class="btn-ghost top w136" href="#/display"><span class="trim">Guest Screen</span></a>
+            ${SHEET_VIEW ? `<a class="btn-ghost top w189" href="${esc(SHEET_VIEW)}" target="_blank" rel="noopener"><span class="trim">View Google Sheet</span></a>` : ''}
+            <button class="btn-ghost top w136" data-act="ask-reset"><span class="trim">Reset Lists</span></button>
+          </div>
         </header>
         <div class="wrap">
           <nav class="segmented${shown.route && shown.route !== r && shown.route !== 'display' ? ' is-sliding' : ''}" data-on="${r}" aria-label="Views">
@@ -472,18 +480,23 @@
   function modalView() {
     const m = ui.modal;
     if (!m) return '';
-    if (m.mode === 'notice') {
-      return `
-      <div class="scrim" data-act="close-modal">
+    let sheet;
+    if (m.mode === 'confirm-reset') {
+      sheet = `
+        <div class="sheet sheet-notice" role="alertdialog" aria-modal="true" aria-labelledby="sheet-title" data-sheet>
+          <h2 id="sheet-title">Reset the lists?</h2>
+          <p class="helper">This clears who’s on stage, the line-up and the performed songs${REMOTE ? ', on every iPad' : ''}. Every song becomes available again.</p>
+          <button class="btn-primary is-danger" type="button" data-act="reset"><span class="trim">Reset Lists</span></button>
+        </div>`;
+    } else if (m.mode === 'notice') {
+      sheet = `
         <div class="sheet sheet-notice" role="alertdialog" aria-modal="true" aria-labelledby="sheet-title" data-sheet>
           <h2 id="sheet-title">${esc(TAKEN_NOTICE[m.why] || TAKEN_NOTICE.Sung)}</h2>
-          <button class="btn-primary" id="understand" type="button" data-act="understand"><span class="trim">I understand</span></button>
-        </div>
-      </div>`;
-    }
-    const title = m.mode === 'rename' ? 'Rename singer' : m.again ? 'Perform again' : 'Add to “Up Next” List';
-    return `
-      <div class="scrim" data-act="close-modal">
+          <button class="btn-primary" type="button" data-act="understand"><span class="trim">I understand</span></button>
+        </div>`;
+    } else {
+      const title = m.mode === 'rename' ? 'Rename singer' : m.again ? 'Perform again' : 'Add to “Up Next” List';
+      sheet = `
         <form class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" data-sheet>
           <h2 id="sheet-title">${title}</h2>
           <span class="label label-song">Song</span>
@@ -493,7 +506,14 @@
                  autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" value="${esc(m.name || '')}">
           <p class="helper">This is how they’ll appear on the Up Next list.</p>
           <button class="btn-primary" type="submit" ${(m.name || '').trim() ? '' : 'disabled'}><span class="trim">Confirm</span></button>
-        </form>
+        </form>`;
+    }
+    // Every modal gets a plain "Close" underneath it.
+    return `
+      <div class="scrim" data-act="close-modal">
+        <div class="modal-stack">${sheet}
+          <button class="modal-close" type="button" data-act="cancel-modal">Close</button>
+        </div>
       </div>`;
   }
 
@@ -543,9 +563,8 @@
     shown.rows = new Set(state.queue.map((q) => q.id));
     shown.now = state.now ? state.now.id : null;
 
-    if (ui.modal && ui.modal.mode === 'notice') {
-      const b = document.getElementById('understand');
-      if (b && ui.modal.focus) { b.focus({ preventScroll: true }); ui.modal.focus = false; }
+    if (ui.modal && ui.modal.mode !== 'add' && ui.modal.mode !== 'rename') {
+      ui.modal.focus = false;                    // nothing to type here, so no focus ring on the button
     } else if (ui.modal) {
       const f = document.getElementById('performer');
       if (f && (ui.modal.focus || hadFocus === 'performer')) {
@@ -651,13 +670,20 @@
       const t = document.getElementById('letter-' + (el.dataset.letter === '#' ? 'num' : el.dataset.letter));
       if (t) t.scrollIntoView({ block: 'start' });
     },
+    'ask-reset'() { ui.menu = null; ui.modal = { mode: 'confirm-reset', focus: true }; render(); },
+    'cancel-modal'() { ui.modal = null; render(); },
+    reset() {
+      ui.modal = null; ui.menu = null; ui.selected = null;
+      toast('Lists reset');
+      dispatch({ type: 'reset' });
+    },
     understand() {
       const m = ui.modal;
       if (!m || m.mode !== 'notice') return;
       ui.modal = { mode: 'add', again: true, songId: m.songId, artist: m.artist, title: m.title, name: m.name || '', focus: true };
       render();
     },
-    'close-modal'(_, el, ev) { if (ev.target === el) { ui.modal = null; render(); } },   // only a tap on the scrim itself
+    'close-modal'(_, el, ev) { if (ev.target === el || ev.target.classList.contains('modal-stack')) { ui.modal = null; render(); } },   // a tap outside the sheet
     undo() {
       if (!ui.toast || !ui.toast.undo) return;
       const op = ui.toast.undo;

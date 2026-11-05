@@ -116,6 +116,11 @@ function applyOp(state, op) {
     case 'back':
       if (state.now && state.now.id === op.id) { q.unshift(state.now); state.now = null; }
       break;
+    case 'reset':             // clear the night: nobody on stage or waiting, every song available again
+      if (state.now) state.removed.push(state.now);
+      state.removed.push(...q, ...state.done);
+      state.now = null; q.length = 0; state.done.length = 0;
+      break;
   }
   return state;
 }
