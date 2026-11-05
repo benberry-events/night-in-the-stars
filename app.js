@@ -3,7 +3,8 @@
      #/display       the celestial screen guests see
      #/admin         host view, "Up Next"
      #/admin/songs   host view, "Available Songs"
-   State lives in localStorage, so the display and admin stay in sync across tabs on one device. */
+   The line-up is shared through a Google Sheet when config.js has its URL (see backend/SETUP.md).
+   Without one it lives in localStorage on this device only. */
 (() => {
   'use strict';
 
@@ -29,27 +30,186 @@
     down: '<svg width="12" height="7" viewBox="0 0 12 7" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     dots: '<svg width="15" height="3" viewBox="0 0 15 3" aria-hidden="true"><circle cx="1.5" cy="1.5" r="1.5" fill="currentColor"/><circle cx="7.5" cy="1.5" r="1.5" fill="currentColor"/><circle cx="13.5" cy="1.5" r="1.5" fill="currentColor"/></svg>',
     search: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6" cy="6" r="5.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 10.5l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    clear: '<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1 1l6 6M7 1L1 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>',
     arrow: '<svg class="go" width="16" height="13" viewBox="0 0 16 13" aria-hidden="true"><path fill="#ddc0a1" d="M9.394 13c-.327 0-.593-.101-.798-.303-.206-.202-.309-.456-.309-.763 0-.16.029-.306.085-.439.064-.139.149-.254.256-.345l1.606-1.609L13.628 6.5l-3.394-3.031-1.606-1.609a1.06 1.06 0 0 1-.256-.345 1.13 1.13 0 0 1-.085-.449c0-.3.103-.55.309-.752C8.801.105 9.067 0 9.394 0c.298 0 .567.115.808.345l5.436 5.329c.241.23.362.505.362.826 0 .327-.121.603-.362.826l-5.436 5.329c-.241.23-.51.345-.808.345ZM1.17 7.629c-.355 0-.638-.105-.851-.314C.106 7.106 0 6.834 0 6.5c0-.327.106-.596.319-.805.213-.209.497-.313.851-.313h9.436l3.17.199c.291.021.525.111.702.271.185.16.277.376.277.648 0 .279-.092.498-.277.658-.177.16-.411.251-.702.272l-3.17.199H1.17Z"/></svg>',
   };
 
   /* ── state ───────────────────────────────────────────────── */
 
-  const blank = () => ({ now: null, queue: [], done: [] });
+  // With a Google Sheet URL in config.js, the sheet is the source of truth and every iPad polls it.
+  // Without one, the line-up lives on this device only.
+  const CONFIG = Object.assign({ sheetUrl: '', pollSeconds: 10 }, window.KARAOKE_CONFIG || {});
+  const devBackend = new URLSearchParams(location.search).get('backend') || '';     // local testing only
+  const API = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(devBackend) ? devBackend : String(CONFIG.sheetUrl || '').trim();
+  const REMOTE = !!API;
+  const OUTBOX_KEY = 'night-in-the-stars.outbox.v1';
+
+  const blank = () => ({ now: null, queue: [], done: [], removed: [] });
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (s && Array.isArray(s.queue)) return { now: s.now || null, queue: s.queue, done: Array.isArray(s.done) ? s.done : [] };
+      if (s && Array.isArray(s.queue)) return { now: s.now || null, queue: s.queue, done: Array.isArray(s.done) ? s.done : [], removed: [] };
     } catch (_) { /* fall through to a blank night */ }
     return blank();
   }
-  let state = load();
+  let state = load();     // in shared mode this is the last line-up this iPad saw, so it still draws offline
   function persist() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) { /* private mode: keep going in memory */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ now: state.now, queue: state.queue, done: state.done })); } catch (_) { /* private mode: keep going in memory */ }
   }
-  function commit() { persist(); render(); }
 
-  // ?demo fills an empty night with the line-up from the Figma file. It never overwrites a real one.
-  if (/[?&]demo\b/.test(location.search) && !state.now && !state.queue.length) {
+  // <reducer> — keep identical in app.js and backend/Code.gs (scripts/mock-backend.js checks)
+  function applyOp(state, op) {
+    const q = state.queue;
+    const find = (id) => q.findIndex((e) => e.id === id);
+    const has = (list, id) => (list || []).some((e) => e.id === id);
+    const known = (id) => (state.now && state.now.id === id) || find(id) >= 0 || has(state.done, id) || has(state.removed, id);
+    const clean = (e) => ({ id: String(e.id), name: String(e.name || '').trim().slice(0, 40), artist: String(e.artist || ''), title: String(e.title || ''), addedAt: e.addedAt || '' });
+    const insertBefore = (entry, beforeId) => { const at = beforeId ? find(beforeId) : -1; if (at < 0) q.push(entry); else q.splice(at, 0, entry); };
+    state.removed = state.removed || [];
+    let i;
+    switch (op.type) {
+      case 'add':
+        if (op.entry && op.entry.id && clean(op.entry).name && !known(String(op.entry.id))) q.push(clean(op.entry));
+        break;
+      case 'move':
+        i = find(op.id);
+        if (i >= 0 && op.beforeId !== op.id) insertBefore(q.splice(i, 1)[0], op.beforeId);
+        break;
+      case 'rename': {
+        const name = String(op.name || '').trim().slice(0, 40);
+        if (!name) break;
+        if (state.now && state.now.id === op.id) state.now.name = name;
+        else if ((i = find(op.id)) >= 0) q[i].name = name;
+        break;
+      }
+      case 'remove':
+        if (state.now && state.now.id === op.id) { state.removed.push(state.now); state.now = null; }
+        else if ((i = find(op.id)) >= 0) state.removed.push(q.splice(i, 1)[0]);
+        break;
+      case 'restore': {          // undo of a remove
+        if (!op.entry || !op.entry.id) break;
+        const id = String(op.entry.id);
+        const at = state.removed.findIndex((e) => e.id === id);
+        const entry = at >= 0 ? state.removed.splice(at, 1)[0] : known(id) ? null : clean(op.entry);
+        if (!entry) break;
+        if (op.status === 'now' && !state.now) state.now = entry;
+        else if (op.status === 'now') q.unshift(entry);
+        else insertBefore(entry, op.beforeId);
+        break;
+      }
+      case 'finish':
+        if (state.now && state.now.id === op.id) { state.done.push(state.now); state.now = q.shift() || null; }
+        break;
+      case 'start':
+        i = find(op.id);
+        if (!state.now && i >= 0) state.now = q.splice(i, 1)[0];
+        break;
+      case 'back':
+        if (state.now && state.now.id === op.id) { q.unshift(state.now); state.now = null; }
+        break;
+    }
+    return state;
+  }
+  // </reducer>
+
+  /* ── sync ────────────────────────────────────────────────── */
+
+  // Changes made on this iPad that the sheet has not confirmed yet.
+  // Saved to disk, so a Wi-Fi blip or a reload cannot lose a sign-up.
+  let outbox = [];
+  if (REMOTE) {
+    try { const o = JSON.parse(localStorage.getItem(OUTBOX_KEY)); if (Array.isArray(o)) outbox = o; } catch (_) { /* start empty */ }
+  }
+  function persistOutbox() { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); } catch (_) { /* memory only */ } }
+
+  const net = { status: REMOTE ? 'connecting' : 'local', rev: -1, flushing: false, polling: false, fails: 0, timer: 0 };
+  const SYNC_TEXT = { local: 'This iPad only', connecting: 'Connecting…', synced: 'Synced', saving: 'Saving…', offline: 'Offline' };
+  const syncLabel = () => (net.status === 'offline' && outbox.length ? `Offline · ${outbox.length} waiting` : SYNC_TEXT[net.status]);
+  function setNet(status) {
+    net.status = status;
+    const el = document.querySelector('.sync');
+    if (el) { el.dataset.status = status; el.querySelector('.sync-text').textContent = syncLabel(); }
+  }
+
+  // Every change goes through here: apply it on screen now, then send it to the sheet.
+  function dispatch(op, quiet) {
+    op.opId = uid();
+    applyOp(state, op);
+    persist();
+    if (REMOTE) { outbox.push(op); persistOutbox(); flush(); }
+    if (!quiet) render();
+  }
+
+  async function call(body) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 20000);
+    try {
+      // text/plain keeps this a "simple" request; Apps Script cannot answer a CORS preflight.
+      const res = body
+        ? await fetch(API, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctl.signal })
+        : await fetch(API + (API.includes('?') ? '&' : '?') + 't=' + Date.now(), { redirect: 'follow', signal: ctl.signal });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data || data.ok !== true) throw new Error((data && data.error) || 'bad response');
+      return data;
+    } finally { clearTimeout(t); }
+  }
+
+  // Take the sheet's line-up, then lay any still-unconfirmed local changes back on top.
+  function adopt(server) {
+    if (typeof server.rev === 'number') {
+      // An older answer can arrive after a newer one; skip it. Two in a row means the sheet itself was reset.
+      if (server.rev < net.rev && (net.stale = (net.stale || 0) + 1) < 2) return;
+      net.stale = 0;
+      net.rev = server.rev;
+    }
+    const next = { now: server.now || null, queue: server.queue || [], done: server.done || [], removed: [] };
+    outbox.forEach((op) => applyOp(next, op));
+    const before = JSON.stringify([state.now, state.queue]);
+    state = next;
+    persist();
+    if (JSON.stringify([state.now, state.queue]) !== before && !ui.dragging) render();
+  }
+
+  async function flush() {
+    if (!REMOTE || net.flushing || !outbox.length) return;
+    net.flushing = true;
+    clearTimeout(net.timer);
+    setNet('saving');
+    const sending = outbox.slice();
+    let ok = false;
+    try {
+      const server = await call({ ops: sending });
+      const sent = new Set(sending.map((o) => o.opId));
+      outbox = outbox.filter((o) => !sent.has(o.opId));
+      persistOutbox();
+      net.fails = 0;
+      ok = true;
+      adopt(server);
+    } catch (_) {
+      net.fails += 1;                                                    // retry: 2s, 4s, 8s … capped at 30s
+      net.timer = setTimeout(flush, Math.min(30000, 2000 * Math.pow(2, net.fails - 1)));
+    }
+    net.flushing = false;
+    setNet(ok ? (outbox.length ? 'saving' : 'synced') : 'offline');
+    if (ok && outbox.length) flush();
+  }
+
+  async function poll() {
+    if (!REMOTE || document.hidden || net.polling) return;
+    if (outbox.length) { flush(); return; }
+    net.polling = true;
+    try {
+      adopt(await call());
+      if (!outbox.length && !net.flushing) setNet('synced');
+    } catch (_) {
+      if (!net.flushing) setNet('offline');
+    }
+    net.polling = false;
+  }
+
+  // ?demo fills an empty night with the line-up from the Figma file. Local mode only, and it never overwrites a real one.
+  if (!REMOTE && /[?&]demo\b/.test(location.search) && !state.now && !state.queue.length) {
     const e = (name, artist, title) => ({ id: uid(), name, artist, title });
     state = {
       now: e('Ben Berry', 'Taylor Swift', 'Shake It Up'),
@@ -66,7 +226,7 @@
   }
 
   // Things that should not survive a reload.
-  const ui = { query: '', sort: 'artist', menu: null, selected: null, modal: null, toast: null, fresh: null };
+  const ui = { query: '', sort: 'artist', menu: null, selected: null, modal: null, toast: null, fresh: null, dragging: false };
   let toastTimer = 0;
 
   /* ── routing ─────────────────────────────────────────────── */
@@ -83,8 +243,10 @@
   function displayView() {
     const { now, queue } = state;
     const long = queue.length > FITS_ON_SCREEN;
+    const seen = shown.rows || new Set(queue.map((q) => q.id));      // first paint: nothing animates in
+    const swap = shown.now !== undefined && shown.now !== (now ? now.id : null);
     const rows = queue.map((q, i) => `
-      <li class="lineup-row">
+      <li class="lineup-row${seen.has(q.id) ? '' : ' is-entering'}" data-flip data-id="${q.id}">
         <div class="who">
           <span class="name trim">${esc(q.name)}</span>
           ${i > 0 ? `<span class="est trim">est ${(i + 1) * MINUTES_PER_SONG + 1} mins</span>` : ''}
@@ -97,7 +259,7 @@
           <img class="corner-stars top" src="assets/corner-stars.svg" width="941" height="43" alt="">
           <a class="to-admin" href="#/admin" aria-label="Open the host view"></a>
           <div class="content${long ? ' is-long' : ''}">
-            <section class="now-card" aria-label="Now singing">
+            <section class="now-card${swap ? ' is-swap' : ''}" aria-label="Now singing">
               <img class="rays left" src="assets/rays-left.png" alt="">
               <img class="rays right" src="assets/rays-right.png" alt="">
               <h1 class="now-name trim">${esc(now ? now.name : 'Karaoke')}</h1>
@@ -149,10 +311,11 @@
             <a href="#/display" title="Open the guest display">A Night in the Stars</a>
             <span class="sep">›</span>
             <span class="here">Live Karaoke Admin</span>
+            <span class="sync" data-status="${net.status}" role="status"><i></i><span class="sync-text">${syncLabel()}</span></span>
           </nav>
         </header>
         <div class="wrap">
-          <nav class="segmented" aria-label="Views">
+          <nav class="segmented${shown.route && shown.route !== r && shown.route !== 'display' ? ' is-sliding' : ''}" data-on="${r}" aria-label="Views">
             <a class="seg${r === 'admin' ? ' is-on' : ''}" href="#/admin"><span class="trim">Up Next</span></a>
             <a class="seg${r === 'songs' ? ' is-on' : ''}" href="#/admin/songs"><span class="trim">Available Songs</span></a>
           </nav>
@@ -204,7 +367,7 @@
         ${n ? `<button class="btn-ghost" data-act="start"><span class="trim">Start ${esc(queue[0].name)}</span></button>` : ''}`;
 
     const rows = queue.map((q, i) => `
-      <li class="q-row${ui.selected === q.id ? ' is-selected' : ''}${ui.fresh === q.id ? ' is-new' : ''}" data-id="${q.id}">
+      <li class="q-row${ui.selected === q.id ? ' is-selected' : ''}${ui.fresh === q.id ? ' is-new' : ''}" data-flip data-id="${q.id}">
         <span class="grip" data-grip aria-hidden="true">${ICON.grip}</span>
         <span class="idx">${i + 1}</span>
         <span class="singer">${esc(q.name)}</span>
@@ -219,7 +382,9 @@
     return `
       <h2 class="h h-first">Currently Performing <span class="live-dot${now ? '' : ' is-off'}"></span></h2>
       <div class="now-row">${nowRow}</div>
-      <h2 class="h h-next">Up next <span class="badge">${n}</span></h2>
+      <div class="h h-next"><h2>Up next</h2> <span class="badge" aria-label="${n} waiting">${n}</span>
+        <a class="btn-ghost add" href="#/admin/songs"><span class="trim">+ Add performer</span></a>
+      </div>
       ${n ? `<ol class="queue">${rows}</ol>`
           : `<p class="empty queue">No one in the line-up yet. <a href="#/admin/songs">Add a performer</a></p>`}`;
   }
@@ -269,6 +434,7 @@
       <div class="search-row">
         <label class="search">${ICON.search}
           <input id="search" type="search" placeholder="Search songs or artists" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(ui.query)}">
+          <button class="search-clear" type="button" data-act="clear-search" aria-label="Clear search" ${ui.query ? '' : 'hidden'}>${ICON.clear}</button>
         </label>
         <button class="pill${ui.sort === 'artist' ? ' is-on' : ''}" data-act="sort" data-sort="artist"><span class="trim">By Artist</span></button>
         <button class="pill${ui.sort === 'song' ? ' is-on' : ''}" data-act="sort" data-sort="song"><span class="trim">By Song</span></button>
@@ -312,17 +478,39 @@
 
   /* ── render ──────────────────────────────────────────────── */
 
+  // What the last paint showed, so the next one can move things from where they were.
+  const shown = { route: null, rows: null, now: undefined };
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
   function render() {
     const r = route();
     const field = document.getElementById('performer');
     if (field && ui.modal) ui.modal.name = field.value;          // keep what is being typed
     const hadFocus = document.activeElement && document.activeElement.id;
 
+    const sameView = shown.route === r;
+    const was = new Map();
+    if (sameView) document.querySelectorAll('[data-flip]').forEach((el) => was.set(el.dataset.id, el.getBoundingClientRect().top));
+    if (!sameView) { shown.rows = null; shown.now = undefined; }
+
     document.body.dataset.route = r;
     $app.innerHTML = (r === 'display' ? displayView() : adminView(r)) + modalView() + toastView();
 
     if (r === 'display') fitDisplay();
     keepAwake(r === 'display');
+
+    // Rows glide from their old place to their new one.
+    document.querySelectorAll('[data-flip]').forEach((el) => {
+      const old = was.get(el.dataset.id);
+      if (old == null) return;
+      const box = el.getBoundingClientRect();
+      const scale = el.offsetHeight ? box.height / el.offsetHeight : 1;
+      const dy = (old - box.top) / (scale || 1);
+      if (Math.abs(dy) >= 1 && !calm.matches) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+    });
+    shown.route = r;
+    shown.rows = new Set(state.queue.map((q) => q.id));
+    shown.now = state.now ? state.now.id : null;
 
     if (ui.modal) {
       const f = document.getElementById('performer');
@@ -335,6 +523,17 @@
       if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
     }
     ui.fresh = null;
+    spy();
+  }
+
+  // Light up the letter of the section at the top of the song list.
+  function spy() {
+    const strip = document.getElementById('index');
+    if (!strip) return;
+    let current = null;
+    document.querySelectorAll('.letter').forEach((h) => { if (h.getBoundingClientRect().top <= 120) current = h.textContent; });
+    if (!current) { const first = document.querySelector('.letter'); current = first && first.textContent; }
+    strip.querySelectorAll('button').forEach((b) => b.classList.toggle('is-current', b.dataset.letter === current));
   }
 
   /* ── actions ─────────────────────────────────────────────── */
@@ -342,24 +541,24 @@
   const indexOf = (id) => state.queue.findIndex((q) => q.id === id);
   function move(id, to) {
     const from = indexOf(id);
-    if (from < 0) return;
-    to = clamp(to, 0, state.queue.length - 1);
     ui.menu = null;
-    if (to !== from) { const [e] = state.queue.splice(from, 1); state.queue.splice(to, 0, e); }
-    commit();
+    to = clamp(to, 0, state.queue.length - 1);
+    if (from < 0 || to === from) { render(); return; }
+    const rest = state.queue.filter((q) => q.id !== id);
+    dispatch({ type: 'move', id, beforeId: rest[to] ? rest[to].id : null });
   }
   function remove(id) {
     const i = indexOf(id);
     if (i < 0) return;
-    const snapshot = JSON.stringify(state);
-    const [e] = state.queue.splice(i, 1);
+    const entry = state.queue[i];
+    const next = state.queue[i + 1];
     ui.menu = null; ui.selected = null;
-    toast(`Removed ${e.name}`, snapshot);
-    commit();
+    toast(`Removed ${entry.name}`, { type: 'restore', entry: { ...entry }, status: 'queue', beforeId: next ? next.id : null });
+    dispatch({ type: 'remove', id });
   }
-  function openRename(entry, isNow) {
+  function openRename(entry) {
     ui.menu = null;
-    ui.modal = { mode: 'rename', entryId: entry.id, isNow: !!isNow, artist: entry.artist, title: entry.title, name: entry.name, focus: true, select: true };
+    ui.modal = { mode: 'rename', entryId: entry.id, artist: entry.artist, title: entry.title, name: entry.name, focus: true, select: true };
     render();
   }
   function confirmModal() {
@@ -367,46 +566,39 @@
     const field = document.getElementById('performer');
     const name = (field ? field.value : m.name || '').trim().replace(/\s+/g, ' ');
     if (!name) { if (field) field.focus(); return; }
-    if (m.mode === 'rename') {
-      const e = m.isNow ? state.now : state.queue[indexOf(m.entryId)];
-      if (e) e.name = name;
-      ui.modal = null;
-      commit();
-      return;
-    }
-    const entry = { id: uid(), name, artist: m.artist, title: m.title };
-    state.queue.push(entry);
-    ui.modal = null; ui.query = ''; ui.fresh = entry.id;
-    persist();
+    ui.modal = null;
+    if (m.mode === 'rename') { dispatch({ type: 'rename', id: m.entryId, name }); return; }
+    const entry = { id: uid(), name, artist: m.artist, title: m.title, addedAt: new Date().toISOString() };
+    ui.query = ''; ui.fresh = entry.id;
+    dispatch({ type: 'add', entry }, true);
     if (route() === 'admin') render(); else location.hash = '#/admin';   // show them their spot
   }
 
   const ACTIONS = {
     finish() {
       if (!state.now) return;
-      state.done.push(state.now);
-      state.now = state.queue.shift() || null;
       ui.menu = null; ui.selected = null;
-      commit();
+      dispatch({ type: 'finish', id: state.now.id });
     },
-    start() { if (!state.now && state.queue.length) { state.now = state.queue.shift(); commit(); } },
+    start() { if (!state.now && state.queue.length) dispatch({ type: 'start', id: state.queue[0].id }); },
     'now-menu'() { ui.menu = ui.menu === 'now' ? null : 'now'; render(); },
-    'now-back'() { if (state.now) { state.queue.unshift(state.now); state.now = null; } ui.menu = null; commit(); },
-    'now-rename'() { if (state.now) openRename(state.now, true); },
+    'now-back'() { ui.menu = null; if (state.now) dispatch({ type: 'back', id: state.now.id }); else render(); },
+    'now-rename'() { if (state.now) openRename(state.now); },
     'now-remove'() {
       if (!state.now) return;
-      const snapshot = JSON.stringify(state);
-      toast(`Removed ${state.now.name}`, snapshot);
-      state.now = null; ui.menu = null;
-      commit();
+      const entry = state.now;
+      ui.menu = null;
+      toast(`Removed ${entry.name}`, { type: 'restore', entry: { ...entry }, status: 'now' });
+      dispatch({ type: 'remove', id: entry.id });
     },
     up(id) { move(id, indexOf(id) - 1); },
     down(id) { move(id, indexOf(id) + 1); },
     top(id) { move(id, 0); },
     menu(id) { ui.menu = ui.menu === id ? null : id; ui.selected = id; render(); },
-    rename(id) { const e = state.queue[indexOf(id)]; if (e) openRename(e, false); },
+    rename(id) { const e = state.queue[indexOf(id)]; if (e) openRename(e); },
     remove(id) { remove(id); },
     sort(_, el) { ui.sort = el.dataset.sort; render(); },
+    'clear-search'() { ui.query = ''; render(); const f = document.getElementById('search'); if (f) f.focus(); },
     pick(_, el) {
       const s = SONGS.find((x) => x.id === el.dataset.song);
       if (!s) return;
@@ -419,7 +611,10 @@
     },
     'close-modal'(_, el, ev) { if (ev.target === el) { ui.modal = null; render(); } },   // only a tap on the scrim itself
     undo() {
-      if (ui.toast && ui.toast.undo) { state = JSON.parse(ui.toast.undo); ui.toast = null; clearTimeout(toastTimer); commit(); }
+      if (!ui.toast || !ui.toast.undo) return;
+      const op = ui.toast.undo;
+      ui.toast = null; clearTimeout(toastTimer);
+      dispatch(op);
     },
   };
 
@@ -448,6 +643,8 @@
       ui.query = ev.target.value;
       document.getElementById('song-list').innerHTML = songListView();
       document.getElementById('index').innerHTML = indexView();
+      const x = document.querySelector('.search-clear'); if (x) x.hidden = !ui.query;
+      spy();
     } else if (ev.target.id === 'performer' && ui.modal) {
       ui.modal.name = ev.target.value;
       const b = document.querySelector('.btn-primary');
@@ -483,6 +680,7 @@
     let to = from;
     ev.preventDefault();
     ui.menu = null;
+    ui.dragging = true;
     row.classList.add('is-dragging');
     rows.forEach((r) => { if (r !== row) r.classList.add('is-shifting'); });
 
@@ -500,6 +698,7 @@
       removeEventListener('pointermove', onMove);
       removeEventListener('pointerup', onUp);
       removeEventListener('pointercancel', onUp);
+      ui.dragging = false;
       move(row.dataset.id, to);
     };
     addEventListener('pointermove', onMove);
@@ -519,7 +718,9 @@
   addEventListener('hashchange', () => { ui.menu = null; ui.modal = null; ui.selected = null; scrollTo(0, 0); render(); });
   addEventListener('storage', (ev) => { if (ev.key === STORE_KEY) { state = load(); render(); } });
   addEventListener('resize', () => { if (route() === 'display') fitDisplay(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(route() === 'display'); });
+  let spyQueued = false;
+  addEventListener('scroll', () => { if (!spyQueued) { spyQueued = true; requestAnimationFrame(() => { spyQueued = false; spy(); }); } }, { passive: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(route() === 'display'); poll(); } });
   if (window.visualViewport) {                                   // keep the sheet clear of the on-screen keyboard
     const vv = () => document.documentElement.style.setProperty('--vvh', visualViewport.height + 'px');
     visualViewport.addEventListener('resize', vv); vv();
@@ -528,4 +729,11 @@
 
   if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#/admin');
   render();
+
+  if (REMOTE) {
+    setInterval(poll, Math.max(5, Number(CONFIG.pollSeconds) || 10) * 1000);
+    addEventListener('online', poll);
+    poll();
+    window.karaoke = { syncNow: poll };     // handy from the console
+  }
 })();

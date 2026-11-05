@@ -1,0 +1,56 @@
+# Sharing the line-up through Google Sheets
+
+One Google Sheet holds the night. Every iPad reads it every 10 seconds and sends its changes to it.
+If the app ever fails, open the sheet's **Line-up** tab and run the night from there.
+
+These steps happen in your own Google account. About five minutes.
+
+## 1. Make the sheet
+
+1. Go to https://sheets.new and name the sheet, for example "A Night in the Stars — Karaoke".
+2. In the menu choose **Extensions → Apps Script**. A code editor opens in a new tab.
+3. Delete everything in the editor. Paste in the whole of [`Code.gs`](Code.gs). Press save.
+
+## 2. Run setup once
+
+1. In the editor toolbar, pick **setup** in the function dropdown and press **Run**.
+2. Google asks for permission. Choose your account. On the "Google hasn't verified this app" screen choose **Advanced**, then **Go to (project name)**, then **Allow**. The script is yours and only touches this one sheet.
+3. Back in the sheet you should now see three tabs: **Line-up**, **data**, **log**.
+
+## 3. Deploy it
+
+1. In the editor choose **Deploy → New deployment**.
+2. Press the gear next to "Select type" and choose **Web app**.
+3. Set **Execute as** to *Me* and **Who has access** to *Anyone*.
+4. Press **Deploy** and copy the **Web app URL**. It ends in `/exec`.
+
+## 4. Point the app at it
+
+Open [`config.js`](../config.js) and paste the URL:
+
+```js
+window.KARAOKE_CONFIG = {
+  sheetUrl: 'https://script.google.com/macros/s/…/exec',
+  pollSeconds: 10,
+};
+```
+
+Reload the app. The top right of the host view should say **Synced**. Add a test performer and watch it appear in the sheet's Line-up tab.
+
+## Good to know
+
+- **The tabs.** *Line-up* is for people: now singing, up next, finished. *data* is what the app reads and writes, one row per performer. *log* records every change. Leave *data* and *log* alone while the app is in use.
+- **Running by hand.** If the app is down, edit the *Line-up* tab freely. The app rewrites that tab the next time it makes a change, so once you go manual, stay manual.
+- **Offline.** An iPad that loses Wi-Fi shows "Offline · 2 waiting", keeps the sign-ups, and sends them when it reconnects. Nothing is entered twice.
+- **Who can write.** Anyone who has the web app URL can change the line-up. Treat the URL like a password.
+- **Starting fresh.** Before the event, delete every row below the header in *data* and *log*, then reload the iPads.
+- **Changing the script later.** Paste the new code, then **Deploy → Manage deployments → edit (pencil) → Version: New version → Deploy**. The URL stays the same.
+- **Empty `sheetUrl`.** The app falls back to one device only, with the line-up saved in that browser.
+
+## Trying sync without a Google account
+
+```bash
+node scripts/mock-backend.js
+```
+
+Then open http://localhost:5180/?backend=http://localhost:5181#/admin. This runs the real `Code.gs` against a pretend spreadsheet in memory.
