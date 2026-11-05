@@ -8,7 +8,8 @@
      node scripts/mock-backend.js            → http://localhost:5181
      open http://localhost:5180/?backend=http://localhost:5181#/admin
 
-   Extras:  /__down?on=1 (and on=0) fakes an outage,  /__dump shows the tabs,  /__reset clears them. */
+   Extras:  /__down?on=1 (and on=0) fakes an outage,  /__dump shows the tabs,  /__reset clears them,
+            /__code serves backend/Code.gs (handy for loading it into the Apps Script editor). */
 'use strict';
 const fs = require('fs');
 const http = require('http');
@@ -49,15 +50,18 @@ class FakeSheet {
       setValues(v) {
         if (v.length !== nr || v.some((row) => row.length !== nc)) throw new Error('setValues: size mismatch');
         v.forEach((row, i) => { const t = (s.rows[r - 1 + i] = s.rows[r - 1 + i] || []); row.forEach((x, j) => { t[c - 1 + j] = lit(x); }); });
-        return range;
+        return proxy;
       },
-      clearContent() { for (let i = 0; i < nr; i++) { const t = s.rows[r - 1 + i]; if (t) for (let j = 0; j < nc; j++) t[c - 1 + j] = ''; } return range; },
-      setNumberFormat: () => range,
+      clearContent() { for (let i = 0; i < nr; i++) { const t = s.rows[r - 1 + i]; if (t) for (let j = 0; j < nc; j++) t[c - 1 + j] = ''; } return proxy; },
     };
-    return range;
+    range.getDisplayValues = () => range.getValues().map((row) => row.map(String));
+    // number formats, fonts, colours: accepted and ignored
+    const proxy = new Proxy(range, { get: (t, k) => (k in t ? t[k] : () => proxy) });
+    return proxy;
   }
   clearContents() { this.rows = []; }
   setFrozenRows() {}
+  setColumnWidth() {}
 }
 const tabs = new Map();
 const props = new Map();
@@ -75,6 +79,11 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 vm.runInContext(gs, sandbox);
+const seedSongs = () => {                       // the real sheet has the catalogue on a "For export" tab
+  const t = ss.insertSheet('For export');
+  t.rows = JSON.parse(fs.readFileSync(path.join(root, 'data/songs.json'), 'utf8')).map((x) => [x.artist, x.title]);
+};
+seedSongs();
 sandbox.setup();
 
 /* ── server ───────────────────────────────────────────────── */
@@ -84,11 +93,16 @@ const PORT = Number(process.env.PORT) || 5181;
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   const send = (code, body, type = 'application/json') => {
-    res.writeHead(code, { 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+    res.writeHead(code, { 'Content-Type': type, 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Private-Network': 'true', 'Cache-Control': 'no-store' });
     res.end(typeof body === 'string' ? body : JSON.stringify(body, null, 1));
   };
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Private-Network': 'true', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' });
+    return res.end();
+  }
+  if (url.pathname === '/__code') return send(200, fs.readFileSync(path.join(root, 'backend/Code.gs'), 'utf8'), 'text/plain; charset=utf-8');
   if (url.pathname === '/__down') { down = url.searchParams.get('on') === '1'; return send(200, { down }); }
-  if (url.pathname === '/__reset') { tabs.clear(); props.clear(); sandbox.setup(); return send(200, { reset: true }); }
+  if (url.pathname === '/__reset') { tabs.clear(); props.clear(); seedSongs(); sandbox.setup(); return send(200, { reset: true }); }
   if (url.pathname === '/__dump') return send(200, Object.fromEntries([...tabs].map(([n, s]) => [n, s.rows.slice(0, s.getLastRow())])));
   if (down) return send(503, { ok: false, error: 'mock outage' });
   if (req.method === 'GET') return send(200, sandbox.doGet({ parameter: Object.fromEntries(url.searchParams) }).content);

@@ -39,7 +39,7 @@ Reload the app. The top right of the host view should say **Synced**. Add a test
 
 ## Good to know
 
-- **The tabs.** *Line-up* is for people: now singing, up next, finished. *data* is what the app reads and writes, one row per performer. *log* records every change. Leave *data* and *log* alone while the app is in use.
+- **The tabs.** *Line-up* is the backup, for people: now singing, up next, finished, and the songs nobody has taken yet (read from the *For export* tab, artist in column A and song in column B). *data* is what the app reads and writes, one row per performer. *log* records every change. Leave *data* and *log* alone while the app is in use.
 - **Running by hand.** If the app is down, edit the *Line-up* tab freely. The app rewrites that tab the next time it makes a change, so once you go manual, stay manual.
 - **Offline.** An iPad that loses Wi-Fi shows "Offline · 2 waiting", keeps the sign-ups, and sends them when it reconnects. Nothing is entered twice.
 - **Who can write.** Anyone who has the web app URL can change the line-up. Treat the URL like a password.
