@@ -319,8 +319,10 @@
       <div class="admin">
         <header class="topbar">
           <div class="topbar-in">
-            <h1 class="here">Live Karaoke Admin</h1>
-            <span class="sync" data-status="${net.status}" role="status"><i></i><span class="sync-text">${syncLabel()}</span></span>
+            <div class="title">
+              <h1 class="here">Live Karaoke Admin</h1>
+              <span class="sync" data-status="${net.status}" role="status"><i></i><span class="sync-text">${syncLabel()}</span></span>
+            </div>
             <span class="spacer"></span>
             <a class="btn-ghost top" href="#/display"><span class="trim">Guest Screen</span></a>
             ${SHEET_VIEW ? `<a class="btn-ghost top" href="${esc(SHEET_VIEW)}" target="_blank" rel="noopener"><span class="trim">Google Sheet</span></a>` : ''}
@@ -393,11 +395,12 @@
       </li>`).join('');
 
     return `
-      <h2 class="h h-first">Currently Performing <span class="live-dot${now ? '' : ' is-off'}"></span></h2>
+      <div class="h h-first"><h2>Currently Performing</h2> <span class="live-dot${now ? '' : ' is-off'}"></span>
+        <button class="chip" data-act="undo" ${undoStack.length ? '' : 'disabled'} title="${undoStack.length ? 'Undo: ' + esc(undoStack[undoStack.length - 1].label) : 'Nothing to undo'}"><span class="trim">Undo</span></button>
+      </div>
       <div class="now-row">${nowRow}</div>
       <div class="h h-next"><h2>Up next</h2> <span class="badge" aria-label="${n} waiting">${n}</span>
-        <button class="btn-ghost undo" data-act="undo" ${undoStack.length ? '' : 'disabled'} title="${undoStack.length ? 'Undo: ' + esc(undoStack[undoStack.length - 1].label) : 'Nothing to undo'}"><span class="trim">Undo</span></button>
-        <a class="btn-ghost add" href="#/admin/songs"><span class="trim">+ Add performer</span></a>
+        <a class="chip" href="#/admin/songs"><span class="trim">+ Add performer</span></a>
       </div>
       ${n ? `<ol class="queue">${rows}</ol>`
           : `<p class="empty queue">No one in the line-up yet. <a href="#/admin/songs">Add a performer</a></p>`}`;

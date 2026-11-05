@@ -148,11 +148,12 @@ input { font: inherit; color: inherit; }
   max-width: 976px; height: 72px; margin: 0 auto; padding: 0 19px 0 48px;
   display: flex; align-items: center; gap: 6px; white-space: nowrap;
 }
-.topbar .here { font: 500 18px/22px var(--inter); color: var(--w92); margin-right: 6px; }
+.topbar .title { display: flex; align-items: baseline; gap: 14px; }       /* Synced sits on the title's baseline */
+.topbar .here { font: 500 18px/22px var(--inter); color: var(--w92); }
 /* Top-bar buttons are utilities, so they sit a size down from the buttons in the page. */
 .btn-ghost.top { margin-left: 0; justify-content: center; height: 32px; padding: 0 11px; border-radius: 7px; font-size: 14px; color: rgba(255, 255, 255, 0.78); }
-.sync { display: inline-flex; align-items: center; gap: 7px; font: 400 13px/22px var(--inter); color: var(--w35); }
-.sync i { width: 6px; height: 6px; border-radius: 50%; background: var(--w35); }
+.sync { position: relative; padding-left: 13px; font: 400 13px/22px var(--inter); color: var(--w35); }
+.sync i { position: absolute; left: 0; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: var(--w35); }
 .sync[data-status="synced"] i { background: #3fd158; }
 .sync[data-status="saving"] i, .sync[data-status="connecting"] i { background: var(--gold); }
 .sync[data-status="offline"] { color: var(--danger); }
@@ -222,9 +223,16 @@ input { font: inherit; color: inherit; }
 }
 @media (hover: hover) { .btn-ghost:hover { background: var(--w08); border-color: rgba(255, 255, 255, 0.2); } }
 .btn-ghost:active { background: var(--w12); transform: scale(0.98); }
-.h-next .btn-ghost { margin: -9px 0; }
-.btn-ghost.undo { margin-left: auto; }
-.btn-ghost.add { margin-left: 8px; }
+/* Header-row actions wear the same chip as the count badge. */
+.chip {
+  margin: -2px 0 -2px auto; height: 26px; padding: 0 9px; border-radius: 6px; background: var(--w06);
+  display: inline-flex; align-items: center; white-space: nowrap;
+  font: 400 15px/1 var(--inter); color: var(--w60);
+  transition: background-color 120ms ease, color 120ms ease, transform 120ms ease;
+}
+@media (hover: hover) { .chip:not(:disabled):hover { background: var(--w12); color: var(--w92); } }
+.chip:not(:disabled):active { background: rgba(255, 255, 255, 0.16); transform: scale(0.97); }
+.chip:disabled { background: rgba(255, 255, 255, 0.03); color: rgba(255, 255, 255, 0.25); cursor: default; }
 .btn-ghost:disabled { color: rgba(255, 255, 255, 0.28); border-color: var(--w06); background: none; cursor: default; transform: none; }
 
 .h-next { margin-top: 42px; }
