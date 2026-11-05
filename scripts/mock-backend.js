@@ -9,7 +9,7 @@
      open http://localhost:5180/?backend=http://localhost:5181#/admin
 
    Extras:  /__down?on=1 (and on=0) fakes an outage,  /__dump shows the tabs,  /__reset clears them,
-            /__code serves backend/Code.gs (handy for loading it into the Apps Script editor). */
+            /__code serves backend/Code.gs,  /__edit?r=5&c=5&v=TRUE types into the Line-up tab like a person would. */
 'use strict';
 const fs = require('fs');
 const http = require('http');
@@ -55,13 +55,23 @@ class FakeSheet {
       clearContent() { for (let i = 0; i < nr; i++) { const t = s.rows[r - 1 + i]; if (t) for (let j = 0; j < nc; j++) t[c - 1 + j] = ''; } return proxy; },
     };
     range.getDisplayValues = () => range.getValues().map((row) => row.map(String));
+    range.getDisplayValue = () => String(range.getValues()[0][0]);
+    range.setValue = (v) => { const t = (s.rows[r - 1] = s.rows[r - 1] || []); t[c - 1] = lit(v); return proxy; };
+    range.insertCheckboxes = () => { for (let i = 0; i < nr; i++) { const t = (s.rows[r - 1 + i] = s.rows[r - 1 + i] || []); for (let j = 0; j < nc; j++) t[c - 1 + j] = false; } return proxy; };
+    Object.assign(range, { getSheet: () => s, getRow: () => r, getColumn: () => c, getNumRows: () => nr, getNumColumns: () => nc });
     // number formats, fonts, colours: accepted and ignored
     const proxy = new Proxy(range, { get: (t, k) => (k in t ? t[k] : () => proxy) });
     return proxy;
   }
   clearContents() { this.rows = []; }
+  getName() { return this.name; }
+  getParent() { return ss; }
+  getMaxRows() { return 1000; }
+  getMaxColumns() { return 26; }
   setFrozenRows() {}
   setColumnWidth() {}
+  clearFormats() {}
+  hideColumns() {}
 }
 const tabs = new Map();
 const props = new Map();
@@ -71,11 +81,14 @@ const ss = {
   getSpreadsheetTimeZone: () => 'America/Los_Angeles',
 };
 const sandbox = {
-  SpreadsheetApp: { getActiveSpreadsheet: () => ss },
+  SpreadsheetApp: {
+    getActiveSpreadsheet: () => ss,
+    newDataValidation: () => { const b = new Proxy({}, { get: (_, k) => (k === 'build' ? () => ({}) : () => b) }); return b; },
+  },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (props.has(k) ? props.get(k) : null), setProperty: (k, v) => props.set(k, v) }) },
   ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (content) => ({ content, setMimeType() { return this; } }) },
-  Utilities: { formatDate: (d) => d.toLocaleTimeString('en-US') },
+  Utilities: { formatDate: (d) => d.toLocaleTimeString('en-US'), getUuid: () => require('crypto').randomUUID() },
 };
 vm.createContext(sandbox);
 vm.runInContext(gs, sandbox);
@@ -101,6 +114,15 @@ http.createServer((req, res) => {
     return res.end();
   }
   if (url.pathname === '/__code') return send(200, fs.readFileSync(path.join(root, 'backend/Code.gs'), 'utf8'), 'text/plain; charset=utf-8');
+  if (url.pathname === '/__edit') {            // pretend someone typed in a cell: /__edit?r=5&c=5&v=TRUE
+    const q = url.searchParams;
+    const sheet = tabs.get(q.get('tab') || 'Line-up');
+    const range = sheet.getRange(Number(q.get('r')), Number(q.get('c')));
+    const v = q.get('v');
+    range.setValue(v === 'TRUE' ? true : v === 'FALSE' ? false : v);
+    sandbox.onEdit({ range, value: v });
+    return send(200, { edited: true });
+  }
   if (url.pathname === '/__down') { down = url.searchParams.get('on') === '1'; return send(200, { down }); }
   if (url.pathname === '/__reset') { tabs.clear(); props.clear(); seedSongs(); sandbox.setup(); return send(200, { reset: true }); }
   if (url.pathname === '/__dump') return send(200, Object.fromEntries([...tabs].map(([n, s]) => [n, s.rows.slice(0, s.getLastRow())])));

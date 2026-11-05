@@ -39,8 +39,10 @@ Reload the app. The top right of the host view should say **Synced**. Add a test
 
 ## Good to know
 
-- **The tabs.** *Line-up* is the backup, for people: now singing, up next, finished, and the songs nobody has taken yet (read from the *For export* tab, artist in column A and song in column B). *data* is what the app reads and writes, one row per performer. *log* records every change. Leave *data* and *log* alone while the app is in use.
-- **Running by hand.** If the app is down, edit the *Line-up* tab freely. The app rewrites that tab the next time it makes a change, so once you go manual, stay manual.
+- **The tabs.** *Line-up* is the backup control panel (see below). *data* is what the app reads and writes, one row per performer. *log* records every change. Leave *data* and *log* alone while the app is in use.
+- **Running the night from the sheet.** On the *Line-up* tab, tick a box to act: **Finished** (or **Start next**) beside the singer on stage, **Move up** and **Remove** beside each waiting singer. To add someone, type a name in the yellow cell, pick a song from the dropdown, and tick **Add**. Retyping a waiting singer's name renames them. Each tick takes a few seconds, then the tab redraws. These go through the same rules as the app, so the app and the other iPads show them too. Anything else typed on the tab is overwritten at the next change.
+- **Songs in the dropdown** come from the *For export* tab (artist in column A, song in column B), minus anything already sung, on stage or waiting. A repeat can only be added from the app.
+- **Who can use it.** Only people with edit access to the sheet. Share it with whoever will host.
 - **Offline.** An iPad that loses Wi-Fi shows "Offline · 2 waiting", keeps the sign-ups, and sends them when it reconnects. Nothing is entered twice.
 - **Who can write.** Anyone who has the web app URL can change the line-up. Treat the URL like a password.
 - **Starting fresh.** Before the event, delete every row below the header in *data* and *log*, then reload the iPads.

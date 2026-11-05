@@ -316,7 +316,7 @@
             <span class="sync" data-status="${net.status}" role="status"><i></i><span class="sync-text">${syncLabel()}</span></span>
             <span class="spacer"></span>
             <a class="btn-ghost top" href="#/display"><span class="trim">Guest Screen</span></a>
-            ${SHEET_VIEW ? `<a class="btn-ghost top" href="${esc(SHEET_VIEW)}" target="_blank" rel="noopener"><span class="trim">View Google Sheet</span></a>` : ''}
+            ${SHEET_VIEW ? `<a class="btn-ghost top" href="${esc(SHEET_VIEW)}" target="_blank" rel="noopener"><span class="trim">Google Sheet</span></a>` : ''}
             <button class="btn-ghost top" data-act="ask-reset"><span class="trim">Reset Lists</span></button>
           </div>
         </header>

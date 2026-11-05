@@ -21,9 +21,9 @@ Sign-up and line-up app for the karaoke night. Static files on GitHub Pages, wit
 ## On the night
 
 - Open the **host view** on the host iPads and the **guest display** on the screen guests watch. They stay in sync within about 10 to 15 seconds.
-- The top bar on the host view has **Guest Screen**, **View Google Sheet** and **Reset Lists**. On the guest display, the top-left star goes back to the host view.
+- The top bar on the host view has **Guest Screen**, **Google Sheet** and **Reset Lists**. On the guest display, the top-left star goes back to the host view.
 - A dot beside the title shows the connection. "Offline · 2 waiting" means sign-ups are saved on that iPad and will send when Wi-Fi returns.
-- **If the app fails,** open the Google Sheet and run the night from its **Line-up** tab: now singing, up next, finished, and the songs still available.
+- **If the app fails,** open the Google Sheet and run the night from its **Line-up** tab. Tick a box to finish a singer, start the next one, move someone up or remove them. To add a singer, type a name in the yellow cell, pick a song from the dropdown, and tick Add. Changes made in the sheet show up in the app too.
 - **Reset Lists** clears who's on stage, the line-up and the performed songs on every iPad. The sheet keeps a record in its *data* and *log* tabs.
 
 ## Working on it
