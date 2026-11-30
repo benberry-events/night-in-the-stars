@@ -1,9 +1,11 @@
-<!-- last reviewed: 2026-11-04 -->
+<!-- last reviewed: 2026-11-29 -->
 # night-in-the-stars
 
-Karaoke line-up app for Ben Barry's event "A Night in the Stars". Runs on one iPad (portrait).
+Karaoke line-up app for Ben Berry's event "A Night in the Stars". Runs on iPads (portrait).
 
-- **Design source:** Figma "For Benny", section "Final" — https://www.figma.com/design/zIHacw8YxHKbJY9tLblSZi/For-Benny?node-id=81-3656
+- **Owner:** Ben Berry (GitHub `benberry-events`), handed over 2026-11-29. Designed and built with Steph, who stays on the repo as a collaborator.
+- **Handoff in progress:** `config.js` still points at Steph's Google Sheet until Ben's own copy is deployed (`backend/SETUP.md`, "Taking over an existing sheet"). Then swap `sheetUrl`, `sheetViewUrl` and the README links, and remove this line.
+- **Design source:** Figma "For Benny", section "Final" — https://www.figma.com/design/zIHacw8YxHKbJY9tLblSZi/For-Benny?node-id=81-3656 (Steph's file; opens for people it is shared with)
 - **Stack:** static HTML/CSS/JS, no build step, no dependencies. Fonts from Google Fonts (Inter, Marcellus).
 - **Run:** `python3 -m http.server 5180` then http://localhost:5180 (add `?demo` to seed the Figma line-up on an empty night, local mode only).
 - **Routes:** `#/display` guest screen (celestial), `#/admin` Up Next, `#/admin/songs` Available Songs.
@@ -12,15 +14,15 @@ Karaoke line-up app for Ben Barry's event "A Night in the Stars". Runs on one iP
   - `sheetUrl` empty → this device only, `localStorage` key `night-in-the-stars.v1`.
   - Never clear either key without exporting first; on event night they hold live sign-ups.
 - **Reducer:** `applyOp` exists in both `app.js` and `backend/Code.gs` and must stay identical. `node scripts/mock-backend.js` refuses to start if they differ, and is the way to test sync locally (`?backend=http://localhost:5181`).
-- **Live site:** https://sxzdsn.github.io/night-in-the-stars/ — GitHub Pages, served from `main` at the repo root. The repo is private but the site is public, and every push to `main` redeploys it.
-- **Sheet:** set up 2026-11-04 in Steph's Google account (sheet "Benny - Tool Test", Apps Script project "Night in the Stars Karaoke", web app access: Anyone). Its URL is in `config.js`. Changing `backend/Code.gs` means pasting it into that project again and deploying a new version (steps in `backend/SETUP.md`).
+- **Live site:** https://benberry-events.github.io/night-in-the-stars/ — GitHub Pages, served from `main` at the repo root. The repo is private but the site is public, and every push to `main` redeploys it. The old address, https://sxzdsn.github.io/night-in-the-stars/, does not redirect.
+- **Sheet:** lives in Ben's Google account, copied from the one Steph set up on 2026-11-04 (sheet "Benny - Tool Test", Apps Script project "Night in the Stars Karaoke"; the copy's names may start with "Copy of"). Web app access: Anyone. Its URL is in `config.js`. Changing `backend/Code.gs` means pasting it into that project again and deploying a new version (steps in `backend/SETUP.md`).
 - **House rule:** one go per song. A song looks disabled in Available Songs once it is in the line-up, on stage, or sung (`takenSongs` in `app.js`). Tapping one shows a warning ("This song has already been performed" / "I understand"), then the usual sign-up sheet titled "Perform again". Removing someone who has not sung frees the song. App-side only; the sheet script accepts repeats.
 - **Host top bar:** Guest Screen (opens `#/display`), Google Sheet (`sheetViewUrl` in `config.js`, hidden when empty), Reset Lists (confirm dialog, then a `reset` op that moves everyone to `removed` and frees every song). Every modal has a white "Close" under it.
-- **Sheet as backup controls:** the *Line-up* tab is a control panel. `onEdit` in `backend/Code.gs` turns ticks and typed cells into the same ops the app sends (`applyOps_` is shared with `doPost`). The file starts with `@OnlyCurrentDoc`; without it Google asks for wider access. `onEdit` runs the saved script, the web app runs the deployed version, so save and deploy together. Web app is at version 6.
+- **Sheet as backup controls:** the *Line-up* tab is a control panel. `onEdit` in `backend/Code.gs` turns ticks and typed cells into the same ops the app sends (`applyOps_` is shared with `doPost`). The file starts with `@OnlyCurrentDoc`; without it Google asks for wider access. `onEdit` runs the saved script, the web app runs the deployed version, so save and deploy together. Check the current version under Deploy → Manage deployments.
 - **Header-row actions:** Undo (Currently Performing row) and + Add performer (Up next row) use `.chip`, the same style as the count badge.
 - **Undo:** the Undo chip reverses this device's own last change (add, remove, move, rename, start, finish, back). Each action pushes its inverse op onto `undoStack` in `app.js`; it is in memory only and a reset clears it. Undoing a finish uses the `unfinish` op, which the deployed script must know about.
 - **Label centring:** `.trim` centres on cap height. Only the Inter ghost buttons get a 0.06em lift; the system-font labels (tabs, pills, gold buttons) read high with it.
 - **Not done yet:** an optional host PIN (undecided).
 - **Songs:** edit `data/songs.csv` (artist,title), then `python3 scripts/build-songs.py` regenerates `data/songs.js`.
 - **Display** is drawn at the Figma frame size (976 × 1366) and scaled to fit; admin is fluid up to 976 wide.
-- Button labels are cap-height trimmed (`.trim`) and centred, per Steph's rule.
+- Button labels are cap-height trimmed (`.trim`) and centred. This is a design rule from Steph; keep it on new buttons.

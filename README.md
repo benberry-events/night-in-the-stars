@@ -6,9 +6,9 @@ Sign-up and line-up app for the karaoke night. Static files on GitHub Pages, wit
 
 **The app**
 
-- [Host view: Up Next](https://sxzdsn.github.io/night-in-the-stars/#/admin)
-- [Host view: Available Songs](https://sxzdsn.github.io/night-in-the-stars/#/admin/songs)
-- [Guest display](https://sxzdsn.github.io/night-in-the-stars/#/display)
+- [Host view: Up Next](https://benberry-events.github.io/night-in-the-stars/#/admin)
+- [Host view: Available Songs](https://benberry-events.github.io/night-in-the-stars/#/admin/songs)
+- [Guest display](https://benberry-events.github.io/night-in-the-stars/#/display)
 
 **Behind it**
 
@@ -16,7 +16,7 @@ Sign-up and line-up app for the karaoke night. Static files on GitHub Pages, wit
 - [Apps Script project](https://script.google.com/home/projects/1ij-ac0G-pXOFiM1E8K0jD5rGrJV695AG2kP_61V18aGGR-5Zaz7tdF-3/edit): "Night in the Stars Karaoke", the script behind the sheet. Opens for the sheet's owner.
 - [Web app URL](https://script.google.com/macros/s/AKfycbzdPyL1FQs1GO2daTDTPjY5DEnJHuy2kapXVt3K2w06DZ3lglxoo4_LRPAwyUyaEHM/exec): the address the iPads talk to. Anyone with it can change the line-up, so don't pass it around.
 - [Figma design](https://www.figma.com/design/zIHacw8YxHKbJY9tLblSZi/For-Benny?node-id=81-3656): the "Final" section. Opens for people the file is shared with.
-- [GitHub repo](https://github.com/sxzdsn/night-in-the-stars): private.
+- [GitHub repo](https://github.com/benberry-events/night-in-the-stars): private.
 
 ## On the night
 

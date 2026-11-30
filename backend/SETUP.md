@@ -37,6 +37,17 @@ window.KARAOKE_CONFIG = {
 
 Reload the app. The top right of the host view should say **Synced**. Add a test performer and watch it appear in the sheet's Line-up tab.
 
+## Taking over an existing sheet
+
+Use this instead of steps 1 to 4 when someone else's sheet is already set up and it should move to your account.
+
+1. The current owner shares the sheet with you.
+2. Open it and choose **File → Make a copy**. The copy brings the script and every tab with it, including *For export*.
+3. In your copy, choose **Extensions → Apps Script**, then run **setup** once and allow it, as in step 2. It only adds missing tabs and redraws *Line-up*, so your copied data is safe.
+4. Deploy it as in step 3. This gives you a new web app URL of your own.
+5. In [`config.js`](../config.js), set `sheetUrl` to your new web app URL and `sheetViewUrl` to your copy's address. Push, and check that the host view says **Synced**.
+6. The previous owner archives their old deployment (**Deploy → Manage deployments → Archive**) so its URL stops accepting changes.
+
 ## Good to know
 
 - **The tabs.** *Line-up* is the backup control panel (see below). *data* is what the app reads and writes, one row per performer. *log* records every change. Leave *data* and *log* alone while the app is in use.
