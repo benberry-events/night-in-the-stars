@@ -12,11 +12,11 @@ Sign-up and line-up app for the karaoke night. Static files on GitHub Pages, wit
 
 **Behind it**
 
-- [Google Sheet](https://docs.google.com/spreadsheets/d/1v1ZDqdqxtJUs87gJQVXxkqqg2MqrIjo4-RQ7MM2jiBM/edit): the line-up, the backup tab and the log. Opens for people the sheet is shared with.
-- [Apps Script project](https://script.google.com/home/projects/1ij-ac0G-pXOFiM1E8K0jD5rGrJV695AG2kP_61V18aGGR-5Zaz7tdF-3/edit): "Night in the Stars Karaoke", the script behind the sheet. Opens for the sheet's owner.
-- [Web app URL](https://script.google.com/macros/s/AKfycbzdPyL1FQs1GO2daTDTPjY5DEnJHuy2kapXVt3K2w06DZ3lglxoo4_LRPAwyUyaEHM/exec): the address the iPads talk to. Anyone with it can change the line-up, so don't pass it around.
+- [Google Sheet](https://docs.google.com/spreadsheets/d/17PfjV4T8_8QFK3MwlBuqCrv6zi4iA-9ip2nfG8grEO4/edit): the line-up, the backup tab and the log. Lives in Ben's Google account. Opens for people the sheet is shared with.
+- [Apps Script project](https://script.google.com/home/projects/1uzTsAKXY0czKys1Bhs_Zfoo7oVr3bLFosxkppmfsVYx-EFMxk04jwFdQ/edit): "Night in the Stars Karaoke", the script behind the sheet. Opens for the sheet's owner.
+- [Web app URL](https://script.google.com/macros/s/AKfycbwvNdUAinAxy8ULs3fQJTmV6w7pnWE4_awlFztwBobKZ_R0qUF88Wef6pER3QnZpB1F/exec): the address the iPads talk to. Anyone with it can change the line-up, so don't pass it around.
 - [Figma design](https://www.figma.com/design/zIHacw8YxHKbJY9tLblSZi/For-Benny?node-id=81-3656): the "Final" section. Opens for people the file is shared with.
-- [GitHub repo](https://github.com/benberry-events/night-in-the-stars): private.
+- [GitHub repo](https://github.com/benberry-events/night-in-the-stars): public, so anyone who looks can see the web app URL in `config.js`.
 
 ## On the night
 
