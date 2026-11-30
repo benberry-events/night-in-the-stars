@@ -95,6 +95,9 @@ input { font: inherit; color: inherit; }
 .now-name {
   font-family: var(--serif); font-weight: 400; font-size: 42px; line-height: 1;
   letter-spacing: 3.6px; padding-left: 3.6px; white-space: nowrap; text-transform: uppercase;
+  /* The gold gradient only paints inside the box, and .trim cuts the box at the baseline,
+     so a J's tail or an accent vanished. Pad the paint area; the negative margin keeps layout as is. */
+  padding-block: 0.3em; margin-block: -0.3em;
   background: linear-gradient(96.23deg, #f4d4b1 0.58%, #c1a88c 52.7%, #f4d4b1 118.41%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
