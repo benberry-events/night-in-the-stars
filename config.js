@@ -7,7 +7,7 @@
 //              sheet with can open it. Leave empty to hide the button.
 // pollSeconds  How often each iPad checks the sheet for changes made on the others.
 window.KARAOKE_CONFIG = {
-  sheetUrl: 'https://script.google.com/macros/s/AKfycbzdPyL1FQs1GO2daTDTPjY5DEnJHuy2kapXVt3K2w06DZ3lglxoo4_LRPAwyUyaEHM/exec',
-  sheetViewUrl: 'https://docs.google.com/spreadsheets/d/1v1ZDqdqxtJUs87gJQVXxkqqg2MqrIjo4-RQ7MM2jiBM/edit',
+  sheetUrl: 'https://script.google.com/macros/s/AKfycbwvNdUAinAxy8ULs3fQJTmV6w7pnWE4_awlFztwBobKZ_R0qUF88Wef6pER3QnZpB1F/exec',
+  sheetViewUrl: 'https://docs.google.com/spreadsheets/d/17PfjV4T8_8QFK3MwlBuqCrv6zi4iA-9ip2nfG8grEO4/edit',
   pollSeconds: 10,
 };
