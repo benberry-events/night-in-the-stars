@@ -21,6 +21,10 @@ window.SONGS = [
   "title": "Uptown Funk"
  },
  {
+  "artist": "Bruno Mars",
+  "title": "I Just Might"
+ },
+ {
   "artist": "Capital Cities",
   "title": "Safe and Sound"
  },
@@ -47,10 +51,6 @@ window.SONGS = [
  {
   "artist": "Dua Lipa",
   "title": "Levitating"
- },
- {
-  "artist": "Dua Lipa",
-  "title": "Dance The Night"
  },
  {
   "artist": "Harry Styles",
@@ -127,6 +127,10 @@ window.SONGS = [
  {
   "artist": "Outkast",
   "title": "Hey Ya"
+ },
+ {
+  "artist": "Paramore",
+  "title": "Still Into You"
  },
  {
   "artist": "Pharrell Williams",
@@ -229,6 +233,10 @@ window.SONGS = [
   "title": "I’ll Be There For You (“Friends” theme)"
  },
  {
+  "artist": "Ricky Martin",
+  "title": "La Vida Loca"
+ },
+ {
   "artist": "Smash Mouth",
   "title": "All Star"
  },
@@ -239,6 +247,14 @@ window.SONGS = [
  {
   "artist": "Shania Twain",
   "title": "Man I feel Like a Woman"
+ },
+ {
+  "artist": "Sugar Ray",
+  "title": "Fly"
+ },
+ {
+  "artist": "Sugar Ray",
+  "title": "Every Morning"
  },
  {
   "artist": "Third Eye Blind",
@@ -301,6 +317,18 @@ window.SONGS = [
   "title": "Pour Some Sugar On Me"
  },
  {
+  "artist": "Dolly Parton",
+  "title": "9 to 5"
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "Jolene"
+ },
+ {
+  "artist": "Dolly Parton",
+  "title": "Islands in the Stream"
+ },
+ {
   "artist": "Duran Duran",
   "title": "Hungry Like The Wolf"
  },
@@ -317,6 +345,10 @@ window.SONGS = [
   "title": "Everywhere"
  },
  {
+  "artist": "Foreigner",
+  "title": "Feels Like the First Time"
+ },
+ {
   "artist": "George Michael",
   "title": "Faith"
  },
@@ -326,11 +358,11 @@ window.SONGS = [
  },
  {
   "artist": "Guns N’ Roses",
-  "title": "Sweet Child O’ Mine"
+  "title": "Paradise City"
  },
  {
   "artist": "Guns N’ Roses",
-  "title": "Paradise City"
+  "title": "Sweet Child O’ Mine"
  },
  {
   "artist": "Hall & Oates",
@@ -382,11 +414,11 @@ window.SONGS = [
  },
  {
   "artist": "Michael Jackson",
-  "title": "Don’t Stop ‘Til You Get Enough"
+  "title": "PYT"
  },
  {
   "artist": "Michael Jackson",
-  "title": "PYT"
+  "title": "Don’t Stop ‘Til You Get Enough"
  },
  {
   "artist": "Modern English",
@@ -406,15 +438,19 @@ window.SONGS = [
  },
  {
   "artist": "Prince",
-  "title": "Kiss"
+  "title": "Let’s Go Crazy"
  },
  {
   "artist": "Prince",
-  "title": "Let’s Go Crazy"
+  "title": "Kiss"
  },
  {
   "artist": "The Proclaimers",
   "title": "I’m Gonna Be (500 Miles)"
+ },
+ {
+  "artist": "Queen",
+  "title": "Don’t Stop Me Now"
  },
  {
   "artist": "Queen",
@@ -431,6 +467,10 @@ window.SONGS = [
  {
   "artist": "Stevie Nicks",
   "title": "Edge of Seventeen"
+ },
+ {
+  "artist": "Tears for Fears",
+  "title": "Everybody Wants to Rule the World"
  },
  {
   "artist": "Tommy Tutone",
@@ -457,7 +497,7 @@ window.SONGS = [
   "title": "Blister In The Sun"
  },
  {
-  "artist": "Whitesnack",
+  "artist": "Whitesnake",
   "title": "Here I Go"
  },
  {
@@ -466,7 +506,7 @@ window.SONGS = [
  },
  {
   "artist": "ABBA",
-  "title": "Gimme! Gimme! Gimme! (A Man After Midnight)"
+  "title": "Gimme! Gimme! Gimme!"
  },
  {
   "artist": "Aerosmith",
@@ -499,6 +539,10 @@ window.SONGS = [
  {
   "artist": "KISS",
   "title": "Rock n’ Roll All Night"
+ },
+ {
+  "artist": "Looking Glass",
+  "title": "Brandy"
  },
  {
   "artist": "Tom Petty",
