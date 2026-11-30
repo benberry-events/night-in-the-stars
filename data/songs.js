@@ -157,7 +157,7 @@ window.SONGS = [
   "title": "Teenage Dirtbag"
  },
  {
-  "artist": "Zack Brown Band",
+  "artist": "Zac Brown Band",
   "title": "Chicken Fried"
  },
  {
@@ -166,7 +166,7 @@ window.SONGS = [
  },
  {
   "artist": "4 Non Blondes",
-  "title": "Whats Up"
+  "title": "What’s Up"
  },
  {
   "artist": "Ace of Base",
@@ -201,7 +201,7 @@ window.SONGS = [
   "title": "Toxic"
  },
  {
-  "artist": "Chumbawumba",
+  "artist": "Chumbawamba",
   "title": "Tubthumping"
  },
  {
@@ -310,7 +310,7 @@ window.SONGS = [
  },
  {
   "artist": "The Cure",
-  "title": "Just Like The Heaven"
+  "title": "Just Like Heaven"
  },
  {
   "artist": "Def Leppard",
@@ -335,10 +335,6 @@ window.SONGS = [
  {
   "artist": "Eddie Money",
   "title": "Take Me Home Tonight"
- },
- {
-  "artist": "Fleetwood Mac",
-  "title": "Edge of Seventeen"
  },
  {
   "artist": "Fleetwood Mac",
@@ -530,7 +526,7 @@ window.SONGS = [
  },
  {
   "artist": "Grease (The Movie)",
-  "title": "One That I Want"
+  "title": "You’re the One That I Want"
  },
  {
   "artist": "Heart",
