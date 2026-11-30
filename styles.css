@@ -53,7 +53,7 @@ input { font: inherit; color: inherit; }
 
 .display {
   position: fixed; inset: 0; overflow: hidden;
-  background: #070d1c url(assets/starfield.png) center / cover no-repeat;
+  background: #070d1c;
 }
 .stage {
   position: absolute; left: var(--sx, 0px); top: var(--sy, 0px);
@@ -86,8 +86,7 @@ input { font: inherit; color: inherit; }
 }
 .now-card::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: url(assets/starfield.png) -195px -598px / 1046px 1464px no-repeat;
-  transform: rotate(180deg);
+  background: var(--sky-card) 0 0 / 100% 100% no-repeat;
 }
 .rays { position: absolute; top: -2px; width: 199px; height: 209px; mix-blend-mode: exclusion; pointer-events: none; }
 .rays.left { left: -2px; }
@@ -119,7 +118,7 @@ input { font: inherit; color: inherit; }
 .lineup-row {
   flex: none; height: 114px; padding: 0 41px;
   border: 1px solid var(--gold-line);
-  background: url(assets/starfield.png) -201px -324px / 1076px 795px no-repeat;
+  background: var(--sky-row) 0 0 / 100% 100% no-repeat;
   display: flex; align-items: center; justify-content: space-between; gap: 40px;
   font-size: 20px; letter-spacing: 3px; text-transform: uppercase; color: #fff;
 }
@@ -137,7 +136,41 @@ input { font: inherit; color: inherit; }
 .now-card.is-swap .now-song { animation-delay: 90ms; }
 @keyframes row-in { from { opacity: 0; transform: translateY(14px); } }
 @keyframes swap-in { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } }
-.bottom-fade { position: absolute; left: 64px; top: 1205px; width: 849px; height: 161px; pointer-events: none; }
+.bottom-fade { position: absolute; left: 64px; top: 1205px; width: 849px; height: 161px; pointer-events: none; background: linear-gradient(rgba(7, 16, 29, 0), rgb(7, 16, 29)); }
+
+/* The sky is drawn by sky.js on the graphics chip. Without WebGL, <html> gets .sky-img and the old picture is used. */
+.display canvas.sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sky-img .display { background: #070d1c url(assets/starfield.png) center / cover no-repeat; }
+.sky-gl .bottom-fade { background: linear-gradient(rgba(6, 12, 24, 0), rgb(6, 12, 24)); }     /* the drawn sky is toned a little darker */
+.sky-img .now-card::before { background: url(assets/starfield.png) -195px -598px / 1046px 1464px no-repeat; transform: rotate(180deg); }
+.sky-img .lineup-row { background: url(assets/starfield.png) -201px -324px / 1076px 795px no-repeat; }
+
+/* Widescreen (16:9 big screen): the event poster's layout, drawn at 1920 × 1080 and scaled like the tall one. */
+.display.is-wide .stage { width: 1920px; height: 1080px; }
+.poster-frame { position: absolute; left: 0; top: 0; }
+.poster-now {
+  position: absolute; left: 44px; top: 330px; width: 916px; height: 420px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+}
+.poster-now.is-solo { width: 1832px; }
+.poster-label { font: 400 20px/1 Jost, var(--inter); letter-spacing: 8px; padding-left: 8px; color: #d6bfa4; }
+.poster-name {
+  font-family: var(--serif); font-weight: 400; font-size: 88px; line-height: 1; letter-spacing: 2px; white-space: nowrap; text-transform: uppercase;
+  padding-block: 0.3em; margin: calc(34px - 0.3em) 0 calc(30px - 0.3em);     /* room for a J's tail, as on .now-name */
+  background: linear-gradient(180deg, #f1dcc2 10%, #d8b893 55%, #c9a57f 95%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.poster-song {
+  margin-top: 6px; max-width: 780px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 300 34px/1.3 Jost, var(--inter); letter-spacing: 1px; color: #ddc8b0;
+}
+.poster-next { position: absolute; left: 960px; top: 44px; width: 916px; height: 992px; display: flex; align-items: center; justify-content: center; }
+.poster-next-in { width: 680px; flex: none; display: flex; flex-direction: column; align-items: center; transform: scale(1.15); }
+.poster-next-in .poster-label { font-size: 17.4px; letter-spacing: 7px; padding-left: 7px; }
+.poster-next-in .lineup { align-self: stretch; margin-top: 30px; }
+.poster-more { margin-top: 18px; font: 400 15px/1 Jost, var(--inter); letter-spacing: 5px; padding-left: 5px; color: #d6bfa4; }
+.poster-now.is-swap .poster-name, .poster-now.is-swap .poster-song { animation: swap-in 700ms var(--ease) both; }
+.poster-now.is-swap .poster-song { animation-delay: 90ms; }
 
 /* ───────────────────────── Admin shell ───────────────────────── */
 

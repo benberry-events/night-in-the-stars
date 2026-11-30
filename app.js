@@ -252,18 +252,41 @@
 
   /* ── display ─────────────────────────────────────────────── */
 
+  // Wide screens (the 16:9 big screen) get the widescreen layout, taken from the event poster. Tall ones (iPad, phone) keep the Figma one.
+  const isWide = () => innerWidth / innerHeight > 1.2;
+
   function displayView() {
     const { now, queue } = state;
+    const wide = isWide();
     const long = queue.length > FITS_ON_SCREEN;
     const seen = shown.rows || new Set(queue.map((q) => q.id));      // first paint: nothing animates in
     const swap = shown.now !== undefined && shown.now !== (now ? now.id : null);
-    const rows = queue.map((q) => `
+    const rows = (wide ? queue.slice(0, FITS_ON_SCREEN) : queue).map((q) => `
       <li class="lineup-row${seen.has(q.id) ? '' : ' is-entering'}" data-flip data-id="${q.id}">
         <div class="who">
           <span class="name trim">${esc(q.name)}</span>
         </div>
         <span class="song trim">${esc(q.artist)} - ${esc(q.title)}</span>
       </li>`).join('');
+    if (wide) {
+      const more = queue.length - FITS_ON_SCREEN;
+      return `
+      <main class="display is-wide">
+        <a class="to-admin" href="#/admin" aria-label="Open the host view"></a>
+        <div class="stage">
+          ${posterFrame(queue.length > 0)}
+          <section class="poster-now${queue.length ? '' : ' is-solo'}${swap ? ' is-swap' : ''}" aria-label="Now singing">
+            ${now ? '<p class="poster-label">NOW SINGING</p>' : ''}
+            <h1 class="poster-name trim">${esc(now ? now.name : 'Karaoke')}</h1>
+            ${now ? `<p class="poster-song">${esc(now.title)}</p><p class="poster-song">${esc(now.artist)}</p>` : '<p class="poster-song">A Night in the Stars</p>'}
+          </section>
+          ${queue.length ? `<section class="poster-next" aria-label="Coming up next"><div class="poster-next-in">
+            <h2 class="poster-label">COMING UP NEXT</h2><ol class="lineup">${rows}</ol>
+            ${more > 0 ? `<p class="poster-more">+ ${more} MORE</p>` : ''}
+          </div></section>` : ''}
+        </div>
+      </main>`;
+    }
     return `
       <main class="display">
         <i class="corner-star tl"></i><i class="corner-star tr"></i><i class="corner-star bl"></i><i class="corner-star br"></i>
@@ -271,33 +294,60 @@
         <div class="stage">
           <div class="content${long ? ' is-long' : ''}">
             <section class="now-card${swap ? ' is-swap' : ''}" aria-label="Now singing">
-              <img class="rays left" src="assets/rays-left.png" alt="">
-              <img class="rays right" src="assets/rays-right.png" alt="">
+              <img class="rays left" src="assets/rays-left.svg" alt="">
+              <img class="rays right" src="assets/rays-right.svg" alt="">
               <h1 class="now-name trim">${esc(now ? now.name : 'Karaoke')}</h1>
               <p class="now-song trim">${now ? `${esc(now.title)} - ${esc(now.artist)}` : 'A Night in the Stars'}</p>
             </section>
             ${queue.length ? `<h2 class="coming-up">COMING UP NEXT</h2><ol class="lineup">${rows}</ol>` : ''}
           </div>
-          <img class="bottom-fade" src="assets/bottom-fade.png" width="849" height="161" alt="">
+          <div class="bottom-fade"></div>
         </div>
       </main>`;
   }
 
-  // The display is drawn at 976 × 1366 (the Figma frame) and scaled to whatever screen it lands on.
+  // The poster's gold frame, its four-pointed stars and two sunbursts, drawn at 1920 × 1080.
+  // The card's rays are the corner of this sunburst at 1/2.5 size, so it uses the same numbers × 2.5.
+  function posterFrame(split) {
+    const m = 44, R = 1920 - m, B = 1080 - m, X = 960, cx = split ? (m + X) / 2 : 960, k = 0.62;
+    const star = (x, y, size) => { const f = size / 43; return `<path d="M25.25 17.5L21.5 0L17.5 17.5L0 21.5L17.5 25L21.5 43L25.25 25L42.5 21.5L25.25 17.5Z" fill="#c2ab92" transform="translate(${x - 21.25 * f} ${y - 21.5 * f}) scale(${f})"/>`; };
+    const burst = (cy, up) => {
+      let d = '';
+      for (let a = 5; a <= 175; a += 5) {
+        const t = a * Math.PI / 180, L = (a % 10 === 0 ? 456 : 302) * k, r0 = 88 * k, dir = up ? -1 : 1;
+        d += `M${(cx + r0 * Math.cos(t)).toFixed(1)} ${(cy + dir * r0 * Math.sin(t)).toFixed(1)}L${(cx + L * Math.cos(t)).toFixed(1)} ${(cy + dir * L * Math.sin(t)).toFixed(1)}`;
+      }
+      const arc = (r) => `M${cx + r} ${cy}A${r} ${r} 0 0 ${up ? 0 : 1} ${cx - r} ${cy}`;
+      return `<path d="${d}" stroke="${up ? '#c9ad8d' : 'url(#burst)'}" stroke-width="1.2" fill="none"/><path d="${arc(88 * k)}" stroke="#c2a98d" stroke-width="1.4" fill="none"/><path d="${arc(60 * k)}" stroke="#5d6c86" stroke-opacity=".7" stroke-width="1.2" fill="none"/>`;
+    };
+    const lines = [[m + 36, m, R - 36, m], [m + 36, B, R - 36, B], [m, m + 36, m, 510], [m, 570, m, B - 36], [R, m + 36, R, 510], [R, 570, R, B - 36]]
+      .concat(split ? [[X, m, X, 510], [X, 570, X, B]] : [])
+      .map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join('');
+    return `<svg class="poster-frame" viewBox="0 0 1920 1080" width="1920" height="1080" aria-hidden="true">
+      <defs><radialGradient id="burst" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${m}" r="290"><stop offset="0" stop-color="#e3d2bd"/><stop offset=".6" stop-color="#c9ad8d"/><stop offset="1" stop-color="#b59a7c"/></radialGradient></defs>
+      <path d="${lines}" stroke="#bfa587" stroke-width="1.5" fill="none"/>${burst(m, false)}${burst(B, true)}
+      ${star(m, m, 56)}${star(R, m, 56)}${star(m, B, 56)}${star(R, B, 56)}${star(m, 540, 36)}${star(R, 540, 36)}${split ? star(X, 540, 36) : ''}</svg>`;
+  }
+
+  // The display is drawn at a fixed frame — 976 × 1366 (the Figma frame) or 1920 × 1080 (widescreen) — and scaled to whatever screen it lands on.
   function fitDisplay() {
     const stage = $app.querySelector('.stage');
     if (!stage) return;
-    const s = Math.min(innerWidth / 976, innerHeight / 1366);
     const screen = stage.parentElement;                 // the stars read --s too, but pin to the real screen corners
+    const wide = screen.classList.contains('is-wide');
+    const [fw, fh] = wide ? [1920, 1080] : [976, 1366];
+    const s = Math.min(innerWidth / fw, innerHeight / fh);
     screen.style.setProperty('--s', s);
-    screen.style.setProperty('--sx', (innerWidth - 976 * s) / 2 + 'px');
-    screen.style.setProperty('--sy', (innerHeight - 1366 * s) / 2 + 'px');
-    const name = stage.querySelector('.now-name');
-    if (name) {            // long names shrink to stay between the rays
-      let size = 42;
+    screen.style.setProperty('--sx', (innerWidth - fw * s) / 2 + 'px');
+    screen.style.setProperty('--sy', (innerHeight - fh * s) / 2 + 'px');
+    const name = stage.querySelector(wide ? '.poster-name' : '.now-name');
+    if (name) {            // long names shrink: between the rays in the card, or within the poster panel
+      const [start, max, min] = wide ? [88, 780, 40] : [42, 560, 22];
+      let size = start;
       name.style.fontSize = size + 'px';
-      while (name.scrollWidth > 560 && size > 22) { size -= 1; name.style.fontSize = size + 'px'; }
+      while (name.scrollWidth > max && size > min) { size -= 1; name.style.fontSize = size + 'px'; }
     }
+    if (window.Sky) Sky.paint(screen, { wide, s });
   }
 
   let wakeLock = null;
@@ -831,7 +881,11 @@
 
   addEventListener('hashchange', () => { ui.menu = null; ui.modal = null; ui.selected = null; scrollTo(0, 0); render(); });
   addEventListener('storage', (ev) => { if (ev.key === STORE_KEY) { state = load(); render(); } });
-  addEventListener('resize', () => { if (route() === 'display') fitDisplay(); });
+  addEventListener('resize', () => {                // a screen that turns from tall to wide (or back) changes layout
+    if (route() !== 'display') return;
+    const d = $app.querySelector('.display');
+    if (d && d.classList.contains('is-wide') !== isWide()) render(); else fitDisplay();
+  });
   let spyQueued = false;
   addEventListener('scroll', () => { if (!spyQueued) { spyQueued = true; requestAnimationFrame(() => { spyQueued = false; spy(); }); } }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { keepAwake(route() === 'display'); poll(); } });
